@@ -1,0 +1,41 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: learn_django
+    volumes:
+      - ./src:/src
+    ports:
+      - "8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    env_file:
+      - .env
+
+  mysql:
+    image: mysql:8
+    container_name: learn_mysql
+    env_file:
+      - .env
+    ports:
+      - "3307:3306"
+    volumes:
+      - static_data:/var/lib/mysql
+    
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u${MYSQL_USER}", "-p${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - 8981:8080
+  
+volumes:
+  static_data:
