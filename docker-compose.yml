@@ -16,29 +16,9 @@ services:
     ports:
       - "8000:8000"
     <<: *learn-django  # Reference the common config
-    depends_on:
-      - mysql
-
-  mysql:
-    image: mysql:8
-    container_name: learn_mysql
+    restart: always
     env_file:
       - .env
-    ports:
-      - "3307:3306"
-    volumes:
-      - static_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u${MYSQL_USER}", "-p${MYSQL_PASSWORD}"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-
-  adminer:
-    image: adminer
-    restart: always
-    ports:
-      - "8981:8080"
 
 volumes:
   static_data:
