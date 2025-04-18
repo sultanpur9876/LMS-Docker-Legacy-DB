@@ -54,6 +54,8 @@ INSTALLED_APPS = [
     'drf_yasg',
     'corsheaders',
     'core',
+    'auth',
+    'user',
 ]
 
 MIDDLEWARE = [
@@ -164,7 +166,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        "rest_framework.authentication.SessionAuthentication",
+        'user.authentication.CustomJWTAuthentication'
     ]
 }
 
@@ -204,3 +206,20 @@ SWAGGER_SETTINGS = {
     'USE_SESSION_AUTH': False,  
     'PERSIST_AUTH': True, 
 }
+
+
+BASE_BACKEND_URL = os.getenv("BASE_BACKEND_URL")
+BASE_FRONTEND_URL = os.getenv("BASE_FRONTEND_URL")
+
+
+GOOGLE_OAUTH2_CLIENT_ID = os.getenv("GOOGLE_OAUTH2_CLIENT_ID", "your-google-client-id")
+GOOGLE_OAUTH2_CLIENT_SECRET = os.getenv("GOOGLE_OAUTH2_CLIENT_SECRET", "your-google-client-secret")
+REDIRECT_URI = os.getenv("REDIRECT_URI")
+
+CORS_ALLOWED_ORIGINS = []
+CORS_ALLOWED_ORIGINS.extend(
+    filter(
+        None,
+        os.getenv("CORS_ALLOWED_ORIGINS", "").split(","),
+    )
+)
