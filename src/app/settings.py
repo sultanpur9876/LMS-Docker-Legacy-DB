@@ -92,13 +92,25 @@ WSGI_APPLICATION = 'app.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": os.getenv("MYSQL_DATABASE", "mydatabase"),
-        "USER": os.getenv("MYSQL_USER", "myuser"),
-        "PASSWORD": os.getenv("MYSQL_PASSWORD", "mypassword"),
-        "HOST": os.getenv("MYSQL_HOST", "mysql"),
-        "PORT": "3306",
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': os.getenv('ELEARN_MYSQL_DATABASE', 'mydatabase'),  # Database name for elearn_db
+        'USER': os.getenv('MYSQL_USER','myuser'),
+        'PASSWORD': os.getenv('MYSQL_PASSWORD','mypassword'),
+        'HOST': os.getenv('ELEARN_MYSQL_HOST','elearn_db'),  
+        'PORT': '3306',
+        "OPTIONS": {
+            "charset": "utf8mb4",
+            "init_command": "SET collation_connection = 'utf8mb4_unicode_ci'",
+        },
+    },
+    'ep_db': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': os.getenv('EP_MYSQL_DATABASE'),  # Database name for ep_db
+        'USER': os.getenv('EP_MYSQL_USER'),
+        'PASSWORD': os.getenv('EP_MYSQL_PASSWORD'),
+        'HOST': os.getenv('EP_MYSQL_HOST'),
+        'PORT': '3306',
         "OPTIONS": {
             "charset": "utf8mb4",
             "init_command": "SET collation_connection = 'utf8mb4_unicode_ci'",
@@ -163,6 +175,10 @@ CSRF_COOKIE_SAMESITE = "None"
 CSRF_COOKIE_SECURE = True
 
 CORS_ALLOW_CREDENTIALS = True
+
+
+DATABASE_ROUTERS = ['app.db_routers.DbRouter']
+
 
 SCHEMA_VIEW = get_schema_view(
     openapi.Info(
