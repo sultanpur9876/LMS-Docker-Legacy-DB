@@ -48,9 +48,9 @@ jobs:
           echo "Removing unnecessary docker data"
           sudo docker system prune -a --force
           echo "Docker compose down"
-          docker-compose down
+          docker compose down
           echo "Docker compose up"
-          docker-compose up -d --build     
+          docker compose up -d --build     
 
 
     - name: Rsync the build to staging server
@@ -81,9 +81,9 @@ jobs:
           echo "Removing unnecessary docker data"
           sudo docker system prune -a --force
           echo "Docker compose down"
-          docker-compose down
+          docker compose down
           echo "Docker compose up"
-          docker-compose up -d --build     
+          docker compose up -d --build     
 
 
     - name: Post to a Slack channel
