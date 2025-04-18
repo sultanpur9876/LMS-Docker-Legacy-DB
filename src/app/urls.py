@@ -4,8 +4,15 @@ from django.conf import settings
 
 schema_view = settings.SCHEMA_VIEW
 
+v1_patterns = [
+    path('auth/', include(('auth.urls', 'auth'), namespace='auth')),
+    path('user/', include(('user.urls', 'user'), namespace='user')),
+]
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/v1/', include((v1_patterns, 'v1'))),
+
     # Swagger & Redoc endpoints
     path('elearn/api/docs/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
     path('elearn/redoc/', schema_view.with_ui('redoc', cache_timeout=0), name='schema-redoc'),

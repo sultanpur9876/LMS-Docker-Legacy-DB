@@ -1,2 +1,7 @@
 venv
 .env
+.github/copilot-instructions.md
+.vscode/settings.json
+src/app/__pycache__/
+src/user/__pycache__/
+.vscode/
