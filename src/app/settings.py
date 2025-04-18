@@ -191,7 +191,7 @@ SCHEMA_VIEW = get_schema_view(
     public=True,
     permission_classes=[permissions.AllowAny],
     authentication_classes=[],
-
+    url=os.getenv("API_BASE_URL") 
 )
 
 SWAGGER_SETTINGS = {
