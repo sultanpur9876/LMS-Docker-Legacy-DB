@@ -56,6 +56,8 @@ INSTALLED_APPS = [
     'core',
     'auth',
     'user',
+    'role',
+
 ]
 
 MIDDLEWARE = [

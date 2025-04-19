@@ -7,6 +7,8 @@ schema_view = settings.SCHEMA_VIEW
 v1_patterns = [
     path('auth/', include(('auth.urls', 'auth'), namespace='auth')),
     path('user/', include(('user.urls', 'user'), namespace='user')),
+    path('role/', include(('role.urls', 'role'), namespace='role')),
+   
 ]
 
 urlpatterns = [

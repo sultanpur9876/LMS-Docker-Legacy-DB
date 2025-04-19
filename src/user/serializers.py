@@ -4,7 +4,7 @@ from .models import Users
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = Users
-        fields = ['id', 'name', 'email', 'image']
-
+        fields = ['id', 'name', 'email', 'role', 'image']
+        
 class EmailInputSerializer(serializers.Serializer):
     email = serializers.EmailField()
