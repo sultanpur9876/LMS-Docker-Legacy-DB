@@ -5,8 +5,11 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
 from .serializers import EmailInputSerializer, UserSerializer
 from .service import check_user_by_email
+from .authentication import CustomJWTAuthentication
 
 class UserViewSet(viewsets.ViewSet):
+    authentication_classes = [CustomJWTAuthentication]
+
     @swagger_auto_schema(
         method='post',
         request_body=EmailInputSerializer,
