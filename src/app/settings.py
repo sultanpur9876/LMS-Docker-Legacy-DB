@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 import os
 from pathlib import Path
+from datetime import timedelta
 from dotenv import load_dotenv
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
@@ -226,3 +227,8 @@ CORS_ALLOWED_ORIGINS.extend(
         os.getenv("CORS_ALLOWED_ORIGINS", "").split(","),
     )
 )
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=7), 
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30), 
+}

@@ -92,7 +92,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
 
         serialized_mentees = UserSerializer(mentees, many=True).data
 
-        return Response({"mentor_id": user_id, "mentees": serialized_mentees}, status=status.HTTP_200_OK)
+        return Response({"mentees": serialized_mentees}, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_description="Get the mentor of a given mentee. If no ID is passed, defaults to the logged-in user.",
@@ -111,4 +111,4 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         mentor = mentor_relation.mentor
         serialized_mentor = UserSerializer(mentor).data
 
-        return Response({"mentee_id": user_id, "mentor": serialized_mentor}, status=status.HTTP_200_OK)
+        return Response({"mentor": serialized_mentor}, status=status.HTTP_200_OK)
