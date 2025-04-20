@@ -56,7 +56,7 @@ class UserViewSet(viewsets.ViewSet):
         ],
         responses={200: UserListSerializer(many=True)}
     )
-    @action(detail=False, methods=['get'], url_path='list')
+    @action(detail=False, methods=['get'], url_path='list', permission_classes=[IsAuthenticated, IsAdminSuperAdmin])
     def list_users(self, request):
         location = request.query_params.get('location')
         domain = request.query_params.get('domain')
