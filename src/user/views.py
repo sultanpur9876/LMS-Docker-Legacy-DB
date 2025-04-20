@@ -3,8 +3,10 @@ from rest_framework import status, viewsets
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
-from .serializers import EmailInputSerializer, UserSerializer
-from .service import check_user_by_email
+from drf_yasg import openapi
+from role.permissions import IsAdminSuperAdmin
+from .serializers import EmailInputSerializer, UserListSerializer, UserSerializer
+from .service import check_user_by_email, filter_users, get_all_users
 from .authentication import CustomJWTAuthentication
 
 class UserViewSet(viewsets.ViewSet):
@@ -42,3 +44,27 @@ class UserViewSet(viewsets.ViewSet):
             return Response(user_serializer.data, status=status.HTTP_200_OK)
         else:
             return Response({"detail": "Invalid or expired token"}, status=status.HTTP_401_UNAUTHORIZED)
+
+    @swagger_auto_schema(
+        method='get',
+        operation_description="Get all users with optional filters (location, domain, designation, new_joinee)",
+        manual_parameters=[
+            openapi.Parameter('location', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+            openapi.Parameter('domain', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+            openapi.Parameter('designation', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+            openapi.Parameter('new_joinee', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN)
+        ],
+        responses={200: UserListSerializer(many=True)}
+    )
+    @action(detail=False, methods=['get'], url_path='list')
+    def list_users(self, request):
+        location = request.query_params.get('location')
+        domain = request.query_params.get('domain')
+        designation = request.query_params.get('designation')
+        new_joinee = request.query_params.get('new_joinee') in ['true', 'True', '1']
+
+        users = get_all_users()
+        filtered_users = filter_users(users, location, domain, designation, new_joinee)
+        
+        serializer = UserListSerializer(filtered_users, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
