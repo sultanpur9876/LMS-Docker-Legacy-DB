@@ -72,3 +72,9 @@ def bulk_delete_mentor_mentees(data):
         "requested": len(all_pairs),
         "deleted": deleted_count
     }
+
+def get_mentees_for_mentor(user_id):
+    return MentorMentee.objects.select_related('mentee').filter(mentor_id=user_id)
+
+def get_mentor_for_mentee(user_id):
+    return MentorMentee.objects.select_related('mentor').filter(mentee_id=user_id).first()
