@@ -36,3 +36,7 @@ class IsAdmin(BasePermission):
 class IsMentor(BasePermission):
     def has_permission(self, request, view):
         return hasattr(request.user, 'role') and request.user.role == 'Mentor'
+
+class IsAdminSuperAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return hasattr(request.user, 'role') and (request.user.role == 'Admin' or request.user.role == 'Super Admin')

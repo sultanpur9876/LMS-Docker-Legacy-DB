@@ -8,6 +8,7 @@ v1_patterns = [
     path('auth/', include(('auth.urls', 'auth'), namespace='auth')),
     path('user/', include(('user.urls', 'user'), namespace='user')),
     path('role/', include(('role.urls', 'role'), namespace='role')),
+    path('mentorship/', include(('mentorship.urls', 'mentorship'), namespace='mentorship')),
    
 ]
 

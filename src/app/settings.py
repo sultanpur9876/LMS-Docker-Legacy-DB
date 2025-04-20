@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'auth',
     'user',
     'role',
+    'mentorship'
 
 ]
 
