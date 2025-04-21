@@ -32,17 +32,13 @@ class RoleUserViewSet(viewsets.ViewSet):
                 "message": "Role removed successfully" if deleted else "No role to remove"
             }, status=status.HTTP_200_OK)
         
-        serializer = RoleAssignmentSerializer(data=request.data)
+        existing_instance = RoleUser.objects.filter(ep_user_id=request.data['ep_user_id']).first()
+        serializer = RoleAssignmentSerializer(instance=existing_instance, data=request.data)
         if serializer.is_valid():
-            instance, created = RoleUser.objects.update_or_create(
-                ep_user_id=serializer.validated_data['ep_user_id'],
-                defaults={'group': serializer.validated_data['group']}
-            )
-            return Response({
-                "message": "Role assigned successfully",
-                "created": created
-            }, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            serializer.save()
+            return Response({"message": "Role assigned successfully"}, status=status.HTTP_200_OK)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     @swagger_auto_schema(
         method='get',
