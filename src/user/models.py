@@ -7,6 +7,7 @@
 # Feel free to rename the models, but don't rename db_table values or field names.
 from django.db import models
 
+from role.models import RoleUser
 
 class Users(models.Model):
     name = models.CharField(max_length=191)
@@ -48,7 +49,14 @@ class Users(models.Model):
     @property
     def is_authenticated(self):
         return True
-
+    
+    @property
+    def role(self):
+        try:
+            role_user = RoleUser.objects.get(ep_user_id=self.id)
+            return role_user.group.name
+        except RoleUser.DoesNotExist:
+            return None
 
 
 class Domains(models.Model):

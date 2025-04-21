@@ -1,10 +1,11 @@
 from user.models import Users
-from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
+from datetime import datetime, timedelta
+from django.core.cache import cache
+from rest_framework_simplejwt.tokens import RefreshToken
 
 def check_user_by_email(email: str):
     try:
         user = Users.objects.get(email=email)
-        print(user)
         refresh = RefreshToken.for_user(user)
         return {
             "exists": True,
@@ -14,11 +15,21 @@ def check_user_by_email(email: str):
     except Users.DoesNotExist:
         return None
 
-def get_user_from_token(token: str):
-    try:
-        access_token = AccessToken(token)
-        user_id = access_token['user_id']
-        user = Users.objects.get(id=user_id)
-        return user
-    except (Users.DoesNotExist, KeyError, ValueError):
-        return None
+def get_all_users():
+    cached_users = cache.get('all_users_queryset')
+    if cached_users is None:
+        cached_users = Users.objects.all()
+        cache.set('all_users_queryset', cached_users, timeout=60 * 5)
+    return cached_users
+
+def filter_users(users_queryset, location=None, domain=None, designation=None, new_joinee=False):
+    if location:
+        users_queryset = users_queryset.filter(location=location)
+    if domain:
+        users_queryset = users_queryset.filter(domain_id=domain)
+    if designation:
+        users_queryset = users_queryset.filter(designation_id=designation)
+    if new_joinee:
+        one_month_ago = datetime.today().date() - timedelta(days=30)
+        users_queryset = users_queryset.filter(doj__gte=one_month_ago)
+    return users_queryset

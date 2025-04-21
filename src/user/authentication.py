@@ -1,12 +1,11 @@
-# user/authentication.py
-
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework import exceptions
-from .models import Users  # your legacy user model
+from .models import Users
 
 class CustomJWTAuthentication(JWTAuthentication):
-    def get_user(self, validated_token):
+
+    def get_user(self, validated_token) -> Users:
         try:
             user_id = validated_token["user_id"]
         except KeyError:

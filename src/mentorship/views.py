@@ -1,0 +1,114 @@
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework.decorators import action
+from drf_yasg import openapi
+from role.permissions import IsAdminSuperAdmin, IsAdminSuperAdminMentor
+from user.authentication import CustomJWTAuthentication
+from user.serializers import UserSerializer
+from . import services
+from .serializers import MentorMenteeListSerializer
+
+class MentorMenteeViewSet(viewsets.ViewSet):
+    authentication_classes = [CustomJWTAuthentication]
+    permission_classes = [IsAuthenticated, IsAdminSuperAdmin]
+
+    def _validate_request_data(self, data):
+        """
+        Common schema validation for all actions. The data is expected to be in the form of a list of mentor-mentee mappings.
+        """
+        serializer = MentorMenteeListSerializer(data={"mentor_mentees": data})
+        if not serializer.is_valid():
+            return False, Response(serializer.errors, status=400)
+        return True, None
+
+    @swagger_auto_schema(
+        operation_description="Create mentor-mentee relationships.",
+        request_body=MentorMenteeListSerializer,  
+        responses={201: MentorMenteeListSerializer} 
+    )
+    def create(self, request):
+        """
+        Create mentor-mentee relationships.
+        """
+        is_valid, error_response = self._validate_request_data(request.data)
+        if not is_valid:
+            return error_response
+
+        response = services.bulk_create_mentor_mentees(request.data)
+        return Response(response, status=status.HTTP_201_CREATED)
+
+    @swagger_auto_schema(
+        operation_description="Update mentor-mentee relationships.",
+        request_body=MentorMenteeListSerializer, 
+        responses={200: MentorMenteeListSerializer}
+    )
+    @action(methods=['put'], detail=False, url_path='update')
+    def update_mentor_mantee(self, request):
+        """
+        Update mentor-mentee relationships.
+        """
+        is_valid, error_response = self._validate_request_data(request.data)
+        if not is_valid:
+            return error_response
+
+        response = services.bulk_update_mentor_mentees(request.data)
+        return Response(response, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_description="Delete mentor-mentee relationships.",
+        request_body=MentorMenteeListSerializer, 
+        responses={200: MentorMenteeListSerializer}
+    )
+    @action(methods=['delete'], detail=False, url_path='delete')
+    def delete(self, request):
+        """
+        Delete mentor-mentee relationships.
+        """
+        is_valid, error_response = self._validate_request_data(request.data)
+        if not is_valid:
+            return error_response
+
+        response = services.bulk_delete_mentor_mentees(request.data)
+        return Response(response, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_description="Get all mentees of a given mentor. If no ID is passed, defaults to the logged-in user.",
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="Mentor's User ID", type=openapi.TYPE_INTEGER, required=False)
+        ]
+    )
+    @action(detail=False, methods=['get'], url_path='mentees', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def get_mentees_for_mentor(self, request):
+
+        if request.user.role == 'Mentor':  
+                user_id = request.user.id
+        else:
+            user_id = request.query_params.get('user_id') or request.user.id
+
+        mentee_relations = services.get_mentees_for_mentor(user_id)
+        mentees = [rel.mentee for rel in mentee_relations]
+
+        serialized_mentees = UserSerializer(mentees, many=True).data
+
+        return Response({"mentees": serialized_mentees}, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        operation_description="Get the mentor of a given mentee. If no ID is passed, defaults to the logged-in user.",
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="Mentor's User ID", type=openapi.TYPE_INTEGER, required=False)
+        ]
+    )
+    @action(detail=False, methods=['get'], url_path='mentor', permission_classes=[IsAuthenticated])
+    def get_mentor_for_mentee(self, request):
+        user_id = request.query_params.get('user_id') or request.user.id
+
+        mentor_relation = services.get_mentor_for_mentee(user_id)
+        if not mentor_relation:
+            return Response({"message": "No mentor found."}, status=status.HTTP_404_NOT_FOUND)
+
+        mentor = mentor_relation.mentor
+        serialized_mentor = UserSerializer(mentor).data
+
+        return Response({"mentor": serialized_mentor}, status=status.HTTP_200_OK)
