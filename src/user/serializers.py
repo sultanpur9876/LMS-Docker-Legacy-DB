@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Users
+from .models import Designations, Domains, Users
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -15,3 +15,13 @@ class UserListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Users
         fields = ['id', 'name', 'email', 'location', 'doj', 'domain', 'designation', 'role', 'image']
+
+class DomainSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Domains
+        fields = ['id', 'name']
+
+class DesignationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Designations
+        fields = ['id', 'name']
