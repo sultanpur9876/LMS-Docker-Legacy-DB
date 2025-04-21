@@ -4,10 +4,8 @@ from django.contrib.auth.models import Group
 class CanAssignRole(BasePermission):
 
     def has_permission(self, request, view):
-        print(request.user.role)
         user_role = request.user.role
-
-        target_role_id = request.data.get('role') 
+        target_role_id = request.data.get('group') 
 
         if not target_role_id:
             return False 

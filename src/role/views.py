@@ -22,7 +22,7 @@ class RoleUserViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=['post'], url_path='assign', permission_classes=[IsAuthenticated, CanAssignRole])
     def assign_role(self, request):
-        user = get_user_or_none(request.data.get('user_id'))
+        user = get_user_or_none(request.data.get('ep_user_id'))
         if not user:
             return Response({"error": "User not found."}, status=status.HTTP_404_NOT_FOUND)
         # If no group is provided, remove the role
