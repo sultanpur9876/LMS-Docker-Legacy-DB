@@ -3,7 +3,9 @@ from rest_framework import status, viewsets
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
+from django.core.cache import cache
 from drf_yasg import openapi
+from django.conf import settings
 from role.permissions import IsAdminSuperAdmin
 from .serializers import EmailInputSerializer, UserListSerializer, UserSerializer
 from .service import check_user_by_email, filter_users, get_all_users
@@ -38,10 +40,16 @@ class UserViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=['get'], url_path='me', permission_classes=[IsAuthenticated])
     def get_current_user(self, request):
-        user =request.user        
+        user =request.user
+        cache_key = f"user_data_{user.id}"
+        cached_data = cache.get(cache_key)
+        if cached_data:
+            return Response(cached_data, status=status.HTTP_200_OK)        
         if user:
             user_serializer = UserSerializer(user)
-            return Response(user_serializer.data, status=status.HTTP_200_OK)
+            data = user_serializer.data
+            cache.set(cache_key, data, timeout=600)
+            return Response(data, status=status.HTTP_200_OK)
         else:
             return Response({"detail": "Invalid or expired token"}, status=status.HTTP_401_UNAUTHORIZED)
 
