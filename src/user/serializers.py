@@ -14,4 +14,4 @@ class UserListSerializer(serializers.ModelSerializer):
     designation = serializers.CharField(source='designation.name', read_only=True)
     class Meta:
         model = Users
-        fields = ['id', 'name', 'email', 'location', 'doj', 'domain', 'designation', 'role']
+        fields = ['id', 'name', 'email', 'location', 'doj', 'domain', 'designation', 'role', 'image']
