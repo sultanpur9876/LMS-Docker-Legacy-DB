@@ -8,8 +8,8 @@ on:
       - 'staging'
 
 concurrency:
-    group: ${{ github.workflow }}
-    cancel-in-progress: false
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   deployment:
@@ -17,81 +17,77 @@ jobs:
     timeout-minutes: 15
 
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    - name: Rsync the build to dev server
-      if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ) && github.ref == 'refs/heads/dev'
-      uses: burnett01/rsync-deployments@7.0.1
-      with:
-        switches: -avhzr --progress --exclude .git
-        path: ./
-        remote_path: /home/rubicolearn/devapi-learn.rubico.dev
-        remote_host: ${{ secrets.DEV_SSH_HOST }}
-        remote_user: ${{ secrets.SSH_USERNAME}}
-        remote_key: ${{ secrets.DEV_SSH_PRIVATE_KEY}}
+      - name: SonarQube Scan
+        uses: sonarsource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONARQUBE_GLOBAL_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONARQUBE_HOST_URL }}
 
-    - name: Deploying code to dev
-      if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ) && github.ref == 'refs/heads/dev'
-      uses: appleboy/ssh-action@v1.0.3
+      - name: Deploying code to dev
+        if: github.ref == 'refs/heads/dev'
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.DEV_SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            cd /home/rubicolearn/devapi-learn.rubico.dev
+            git stash -u
+            git pull origin --no-edit dev
 
-      with:
-        host: ${{ secrets.DEV_SSH_HOST }}
-        username: ${{ secrets.ROOT_SSH_USERNAME }}
-        key: ${{ secrets.DEV_ROOT_SSH_PRIVATE_KEY }}
-        script_stop: true
-        script: |
-          cd /home/rubicolearn/
-          sudo chmod -R 755 devapi-learn.rubico.dev
-          sudo chown -R rubicolearn:www-data devapi-learn.rubico.dev
-          cd /home/rubicolearn/devapi-learn.rubico.dev
-          echo "Removing unnecessary docker data"
-          sudo docker system prune -a --force
-          echo "Docker compose down"
-          docker compose down
-          echo "Docker compose up"
-          docker compose up -d --build     
+      - name: Deploying docker image to dev
+        if: github.ref == 'refs/heads/dev'
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.DEV_SSH_HOST }}
+          username: ${{ secrets.ROOT_SSH_USERNAME }}
+          key: ${{ secrets.DEV_ROOT_SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            cd /home/rubicolearn/devapi-learn.rubico.dev
+            
+            sudo docker system prune -a --force          
+            docker compose down
+            docker compose up -d --build     
 
+      - name: Deploying code to staging
+        if: github.ref == 'refs/heads/staging'
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            cd /home/rubicolearn/stgapi-learn.rubico.dev
+            git stash -u
+            git pull origin --no-edit staging
 
-    - name: Rsync the build to staging server
-      if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ) && github.ref == 'refs/heads/staging'
-      uses: burnett01/rsync-deployments@7.0.1
-      with:
-        switches: -avhzr --progress --exclude .git
-        path: ./
-        remote_path: /home/rubicolearn/stgapi-learn.rubico.dev
-        remote_host: ${{ secrets.STAGING_SSH_HOST }}
-        remote_user: ${{ secrets.SSH_USERNAME}}
-        remote_key: ${{ secrets.STAGING_SSH_PRIVATE_KEY}}
+      - name: Deploying docker image to staging
+        if: github.ref == 'refs/heads/staging'
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.ROOT_SSH_USERNAME }}
+          key: ${{ secrets.STAGING_ROOT_SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            cd /home/rubicolearn/stgapi-learn.rubico.dev
+            
+            sudo docker system prune -a --force            
+            docker compose down
+            docker compose up -d --build     
 
-    - name: Deploying code to staging
-      if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ) && github.ref == 'refs/heads/staging'
-      uses: appleboy/ssh-action@v1.0.3
-
-      with:
-        host: ${{ secrets.STAGING_SSH_HOST }}
-        username: ${{ secrets.ROOT_SSH_USERNAME }}
-        key: ${{ secrets.STAGING_ROOT_SSH_PRIVATE_KEY }}
-        script_stop: true
-        script: |
-          cd /home/rubicolearn/
-          sudo chmod -R 755 stgapi-learn.rubico.dev
-          sudo chown -R rubicolearn:www-data stgapi-learn.rubico.dev
-          cd /home/rubicolearn/stgapi-learn.rubico.dev
-          echo "Removing unnecessary docker data"
-          sudo docker system prune -a --force
-          echo "Docker compose down"
-          docker compose down
-          echo "Docker compose up"
-          docker compose up -d --build     
-
-
-    - name: Post to a Slack channel
-      if: always() && github.event_name == 'push'
-      id: slack
-      uses: slackapi/slack-github-action@v1.26.0
-      env:
-        SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-      with:
-        channel-id: 'C08GQTMSTAB'
-        slack-message: "Build result: ${{ job.status }}\nRepo: ${{ github.event.repository.name }}\nBranch: ${{ github.ref_name }}\nView logs: ${{ github.server_url }}/${{ github.repository }}/actions\nCommit: ${{ env.commit_message }}\nCommitter: ${{ github.actor }}"
+      - name: Post job result to a Slack channel
+        if: always()
+        uses: slackapi/slack-github-action@v2
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload: |
+            channel: 'C08GQTMSTAB'
+            text: "Build result: ${{ job.status }}\nRepo: ${{ github.event.repository.name }}\nBranch: ${{ github.ref_name }}\nView logs: ${{ github.server_url }}/${{ github.repository }}/actions"
