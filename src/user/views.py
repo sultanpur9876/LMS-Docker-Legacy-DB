@@ -43,8 +43,8 @@ class UserViewSet(viewsets.ViewSet):
         user =request.user
         cache_key = f"user_data_{user.id}"
         cached_data = cache.get(cache_key)
-        if cached_data:
-            return Response(cached_data, status=status.HTTP_200_OK)        
+        # if cached_data:
+        #     return Response(cached_data, status=status.HTTP_200_OK)        
         if user:
             user_serializer = UserSerializer(user)
             data = user_serializer.data
