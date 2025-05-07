@@ -2,9 +2,10 @@ from rest_framework import serializers
 from .models import Designations, Domains, Users
 
 class UserSerializer(serializers.ModelSerializer):
+    designation = serializers.CharField(source='designation.name', read_only=True)
     class Meta:
         model = Users
-        fields = ['id', 'name', 'email', 'role', 'image']
+        fields = ['id', 'name', 'email', 'role', 'designation', 'image']
         
 class EmailInputSerializer(serializers.Serializer):
     email = serializers.EmailField()
