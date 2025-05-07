@@ -60,7 +60,8 @@ class UserViewSet(viewsets.ViewSet):
             openapi.Parameter('location', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
             openapi.Parameter('domain', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
             openapi.Parameter('designation', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
-            openapi.Parameter('new_joinee', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN)
+            openapi.Parameter('new_joinee', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
+            openapi.Parameter('get_user_count', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN),
         ],
         responses={200: UserListSerializer(many=True)}
     )
@@ -70,9 +71,12 @@ class UserViewSet(viewsets.ViewSet):
         domain = request.query_params.get('domain')
         designation = request.query_params.get('designation')
         new_joinee = request.query_params.get('new_joinee') in ['true', 'True', '1']
+        get_user_count = request.query_params.get('get_user_count') in ['true', 'True', '1']
 
         users = get_all_users()
-        filtered_users = filter_users(users, location, domain, designation, new_joinee)
-        
+        filtered_users = filter_users(users, location, domain, designation, new_joinee, get_user_count)
+        if get_user_count:
+            return Response({"count": filtered_users}, status=status.HTTP_200_OK)
+
         serializer = UserListSerializer(filtered_users, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
