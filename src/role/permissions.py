@@ -1,3 +1,4 @@
+from mentorship.models import MentorMentee
 from rest_framework.permissions import BasePermission
 from django.contrib.auth.models import Group
 
@@ -42,3 +43,17 @@ class IsAdminSuperAdmin(BasePermission):
 class IsAdminSuperAdminMentor(BasePermission):
     def has_permission(self, request, view):
         return hasattr(request.user, 'role') and (request.user.role == 'Admin' or request.user.role == 'Super Admin' or request.user.role == 'Mentor')
+
+class IsMentorOfUser(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if getattr(user, 'role', None) in ['Admin', 'Super Admin']:
+            return True
+
+        if user.role == 'Mentor':               # For Mentors, check if they are assigned to the requested user
+            user_id = view.kwargs.get('pk')
+            if not user_id:
+                return False
+            return MentorMentee.objects.filter(mentor=user, mentee__id=user_id).exists()
+
+        return False

@@ -6,7 +6,8 @@ from rest_framework.permissions import IsAuthenticated
 from django.core.cache import cache
 from drf_yasg import openapi
 from django.conf import settings
-from role.permissions import IsAdminSuperAdmin
+from role.permissions import IsAdminSuperAdmin, IsMentorOfUser
+from user.models import Users
 from .serializers import EmailInputSerializer, UserListSerializer, UserSerializer
 from .service import check_user_by_email, filter_users, get_all_users
 from .authentication import CustomJWTAuthentication
@@ -79,4 +80,19 @@ class UserViewSet(viewsets.ViewSet):
             return Response({"count": filtered_users}, status=status.HTTP_200_OK)
 
         serializer = UserListSerializer(filtered_users, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+        method='get',
+        operation_description="Get detail of User from the legacy database (ep_db).",
+        responses={200: 'User details', 404: 'User not found'}
+    )
+    @action(detail=True, methods=['get'], url_path='detail', permission_classes=[IsAuthenticated, IsAdminSuperAdmin, IsMentorOfUser])
+    def user_detail(self, request, pk=None):
+        try:
+            user = Users.objects.get(pk=pk)
+        except Users.DoesNotExist:
+            return Response({"detail": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = UserSerializer(user)
         return Response(serializer.data, status=status.HTTP_200_OK)
