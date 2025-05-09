@@ -18,7 +18,7 @@ def check_user_by_email(email: str):
 def get_all_users():
     cached_users = cache.get('all_users_queryset')
     if cached_users is None:
-        cached_users = Users.objects.all()
+        cached_users = Users.active.all()
         cache.set('all_users_queryset', cached_users, timeout=60 * 5)
     return cached_users
 

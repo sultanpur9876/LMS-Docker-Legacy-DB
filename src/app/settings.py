@@ -58,8 +58,8 @@ INSTALLED_APPS = [
     'auth',
     'user',
     'role',
-    'mentorship'
-
+    'mentorship',
+    'slack_integration'
 ]
 
 MIDDLEWARE = [
@@ -232,3 +232,6 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=7), 
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30), 
 }
+
+SLACK_BOT_TOKEN = os.getenv("SLACK_BOT_TOKEN")
+SLACK_BASE_URL = os.getenv("SLACK_BASE_URL")

@@ -9,6 +9,10 @@ from django.db import models
 
 from role.models import RoleUser
 
+class ActiveUsersManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(status=1)
+
 class Users(models.Model):
     name = models.CharField(max_length=191)
     email = models.CharField(unique=True, max_length=100)
@@ -42,6 +46,8 @@ class Users(models.Model):
     updated_by = models.ForeignKey('self', models.DO_NOTHING, db_column='updated_by', related_name='users_updated_by_set', blank=True, null=True)
     is_lms_updated = models.IntegerField()
 
+    objects = models.Manager()  # Default manager
+    active = ActiveUsersManager()  # Custom manager for active users
     class Meta:
         managed = False
         db_table = 'users'
