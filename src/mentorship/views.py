@@ -97,7 +97,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
     @swagger_auto_schema(
         operation_description="Get the mentor of a given mentee. If no ID is passed, defaults to the logged-in user.",
         manual_parameters=[
-            openapi.Parameter('user_id', openapi.IN_QUERY, description="Mentor's User ID", type=openapi.TYPE_INTEGER, required=False)
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="Mentees User ID", type=openapi.TYPE_INTEGER, required=False)
         ]
     )
     @action(detail=False, methods=['get'], url_path='mentor', permission_classes=[IsAuthenticated])
