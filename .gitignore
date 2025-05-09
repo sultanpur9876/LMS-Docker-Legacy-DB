@@ -4,6 +4,9 @@ venv
 .vscode/settings.json
 src/app/__pycache__/
 src/user/__pycache__/
+src/mentorship/__pycache__/
+src/auth/__pycache__/
+src/role/__pycache__/
 .vscode/
 .idea/
 .scannerwork/

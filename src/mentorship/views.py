@@ -5,11 +5,12 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework.decorators import action
 from drf_yasg import openapi
 from role.permissions import IsAdminSuperAdmin, IsAdminSuperAdminMentor
+from slack_integration.models import SlackUser
 from user.authentication import CustomJWTAuthentication
 from user.serializers import UserSerializer
 from . import services
 from .serializers import MentorMenteeListSerializer
-
+from django.conf import settings
 class MentorMenteeViewSet(viewsets.ViewSet):
     authentication_classes = [CustomJWTAuthentication]
     permission_classes = [IsAuthenticated, IsAdminSuperAdmin]
@@ -109,6 +110,12 @@ class MentorMenteeViewSet(viewsets.ViewSet):
             return Response({"message": "No mentor found."}, status=status.HTTP_404_NOT_FOUND)
 
         mentor = mentor_relation.mentor
+        # Retrieve Slack user ID for the mentor
+        slack_user = SlackUser.objects.filter(ep_user_id=mentor.id).first()
+        if slack_user:
+            slack_url = f"{settings.SLACK_BASE_URL}{slack_user.slack_user_id}"
+        else:
+            slack_url = None
         serialized_mentor = UserSerializer(mentor).data
-
+        serialized_mentor['slack_url'] = slack_url
         return Response({"mentor": serialized_mentor}, status=status.HTTP_200_OK)
