@@ -19,7 +19,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         """
         Common schema validation for all actions. The data is expected to be in the form of a list of mentor-mentee mappings.
         """
-        serializer = MentorMenteeListSerializer(data={"mentor_mentees": data})
+        serializer = MentorMenteeListSerializer(data=data)
         if not serializer.is_valid():
             return False, Response(serializer.errors, status=400)
         return True, None
@@ -37,7 +37,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         if not is_valid:
             return error_response
 
-        response = services.bulk_create_mentor_mentees(request.data)
+        response = services.bulk_create_mentor_mentees(request.data["mentor_mentees"])
         return Response(response, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
@@ -54,7 +54,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         if not is_valid:
             return error_response
 
-        response = services.bulk_update_mentor_mentees(request.data)
+        response = services.bulk_update_mentor_mentees(request.data["mentor_mentees"])
         return Response(response, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
@@ -71,7 +71,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         if not is_valid:
             return error_response
 
-        response = services.bulk_delete_mentor_mentees(request.data)
+        response = services.bulk_delete_mentor_mentees(request.data["mentor_mentees"])
         return Response(response, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
