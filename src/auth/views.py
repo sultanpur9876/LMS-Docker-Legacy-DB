@@ -35,7 +35,7 @@ class GoogleLoginViewSet(viewsets.ViewSet):
 
         host = request.get_host()
         if 'localhost' in host:
-            redirect_uri = 'http://localhost:3000/'
+            redirect_uri = 'http://localhost:5173/'
         else:
             redirect_uri = settings.REDIRECT_URI
 
