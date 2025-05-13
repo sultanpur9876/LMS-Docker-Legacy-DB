@@ -28,54 +28,54 @@ jobs:
 
       - name: Deploying code to dev
         if: github.ref == 'refs/heads/dev'
-        uses: appleboy/ssh-action@v1.2.1
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEV_SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
+            set -euo pipefail
             cd /home/rubicolearn/devapi-learn.rubico.dev
             git stash -u
             git pull origin --no-edit dev
 
       - name: Deploying docker image to dev
         if: github.ref == 'refs/heads/dev'
-        uses: appleboy/ssh-action@v1.2.1
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.DEV_SSH_HOST }}
           username: ${{ secrets.ROOT_SSH_USERNAME }}
           key: ${{ secrets.DEV_ROOT_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
+            set -euo pipefail
             cd /home/rubicolearn/devapi-learn.rubico.dev
             
             sudo docker system prune -a --force          
             docker compose down
-            docker compose up -d --build     
+            docker compose up -d --build 
 
       - name: Deploying code to staging
         if: github.ref == 'refs/heads/staging'
-        uses: appleboy/ssh-action@v1.2.1
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
+            set -euo pipefail
             cd /home/rubicolearn/stgapi-learn.rubico.dev
             git stash -u
             git pull origin --no-edit staging
 
       - name: Deploying docker image to staging
         if: github.ref == 'refs/heads/staging'
-        uses: appleboy/ssh-action@v1.2.1
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
           username: ${{ secrets.ROOT_SSH_USERNAME }}
           key: ${{ secrets.STAGING_ROOT_SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
+            set -euo pipefail
             cd /home/rubicolearn/stgapi-learn.rubico.dev
             
             sudo docker system prune -a --force            
