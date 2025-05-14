@@ -20,7 +20,7 @@ def google_get_access_token(*, code: str, redirect_uri: str) -> str:
     response = requests.post(GOOGLE_ACCESS_TOKEN_OBTAIN_URL, data=data)
 
     if not response.ok:
-        raise ValidationError('Failed to obtain access token from Google.')
+        raise ValidationError(f'Failed to obtain access token. response: {response.text} {response.status_code} redirect_uri: {redirect_uri}')
 
     access_token = response.json()['access_token']
 
