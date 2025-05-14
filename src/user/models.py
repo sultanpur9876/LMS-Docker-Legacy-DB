@@ -11,7 +11,7 @@ from role.models import RoleUser
 
 class ActiveUsersManager(models.Manager):
     def get_queryset(self):
-        return super().get_queryset().exclude(status=0)
+        return super().get_queryset().exclude(status=0).order_by('-doj')
 
 class Users(models.Model):
     name = models.CharField(max_length=191)
