@@ -33,7 +33,10 @@ class GoogleLoginViewSet(viewsets.ViewSet):
             params = urlencode({'error': error})
             return redirect(f'{login_url}?{params}')
 
-        redirect_uri = settings.REDIRECT_URI
+        if "localhost" in request.get_host():
+            redirect_uri = "http://localhost:5173/"
+        else:
+            redirect_uri = settings.REDIRECT_URI
 
         access_token = google_get_access_token(code=code, redirect_uri=redirect_uri)
         user_data = google_get_user_info(access_token=access_token)
