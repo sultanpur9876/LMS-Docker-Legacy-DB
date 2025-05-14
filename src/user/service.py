@@ -22,13 +22,16 @@ def get_all_users():
         cache.set('all_users_queryset', cached_users, timeout=60 * 5)
     return cached_users
 
-def filter_users(users_queryset, location=None, domain=None, designation=None, new_joinee=False, get_user_count=False):
+def filter_users(users_queryset, location=None, domain=None, designation=None, new_joinee=False, new_employee=False, get_user_count=False):
     if location:
         users_queryset = users_queryset.filter(location=location)
     if domain:
         users_queryset = users_queryset.filter(domain_id=domain)
     if designation:
         users_queryset = users_queryset.filter(designation_id=designation)
+    if new_employee:
+        six_month_ago = datetime.today().date() - timedelta(days=183)
+        users_queryset = users_queryset.filter(doj__gte=six_month_ago)
     if new_joinee:
         one_month_ago = datetime.today().date() - timedelta(days=30)
         users_queryset = users_queryset.filter(doj__gte=one_month_ago)
