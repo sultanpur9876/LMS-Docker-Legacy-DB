@@ -72,8 +72,8 @@ jobs:
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
-          username: ${{ secrets.ROOT_SSH_USERNAME }}
-          key: ${{ secrets.STAGING_ROOT_SSH_PRIVATE_KEY }}
+          username: ${{ secrets.UBUNTU_SSH_USERNAME }}
+          key: ${{ secrets.STAGING_UBUNTU_SSH_PRIVATE_KEY }}
           script: |
             set -euo pipefail
             cd /home/rubicolearn/stgapi-learn.rubico.dev
