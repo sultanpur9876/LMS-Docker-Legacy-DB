@@ -54,12 +54,15 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'drf_yasg',
     'corsheaders',
+    'django_filters',
+    'storages',
     'core',
     'auth',
     'user',
     'role',
     'mentorship',
-    'slack_integration'
+    'slack_integration',
+    'course',
 ]
 
 MIDDLEWARE = [
@@ -171,7 +174,8 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'user.authentication.CustomJWTAuthentication'
-    ]
+    ],
+    'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
 }
 
 # Required for cross-origin cookies (frontend on different domain)
@@ -235,3 +239,23 @@ SIMPLE_JWT = {
 
 SLACK_BOT_TOKEN = os.getenv("SLACK_BOT_TOKEN")
 SLACK_BASE_URL = os.getenv("SLACK_BASE_URL")
+
+# AWS S3 settings
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "OPTIONS": {
+            "access_key": os.getenv("AWS_ACCESS_KEY_ID"),
+            "secret_key": os.getenv("AWS_SECRET_ACCESS_KEY"),
+            "bucket_name": os.getenv("AWS_STORAGE_BUCKET_NAME"),
+            "region_name": os.getenv("AWS_S3_REGION_NAME", "us-east-1"),
+            "file_overwrite": False,
+            "default_acl": None,
+            "addressing_style": "virtual",
+        },
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+

@@ -11,6 +11,7 @@ v1_patterns = [
     path('role/', include(('role.urls', 'role'), namespace='role')),
     path('mentorship/', include(('mentorship.urls', 'mentorship'), namespace='mentorship')),
     path('domain-designation/', include(('user.domain_designation_urls', 'domain-designation'), namespace='domain-designation')),
+    path('courses/', include(('course.urls', 'course'), namespace='course')),
 ]
 
 urlpatterns = [
