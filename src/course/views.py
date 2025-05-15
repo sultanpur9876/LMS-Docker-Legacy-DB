@@ -31,9 +31,9 @@ class CourseViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser]
 
     def get_permissions(self):
-        if self.action in ['list', 'create', 'update', 'partial_update', 'destroy']:
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
             return [IsAuthenticated(), IsAdminSuperAdminMentor()]
-        if self.action in ['retrieve']:
+        if self.action in ['list','retrieve']:
             return [IsAuthenticated()]
         return super().get_permissions()
 
