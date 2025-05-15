@@ -10,3 +10,6 @@ src/role/__pycache__/
 .vscode/
 .idea/
 .scannerwork/
+src/slack_integration/__pycache__/
+src/slack_integration/__pycache__/
+src/slack_integration/__pycache__/

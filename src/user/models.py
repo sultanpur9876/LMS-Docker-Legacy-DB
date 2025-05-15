@@ -51,6 +51,9 @@ class Users(models.Model):
     class Meta:
         managed = False
         db_table = 'users'
+    
+    def __str__(self):
+        return f"{self.name}"
 
     @property
     def is_authenticated(self):
