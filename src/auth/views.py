@@ -22,8 +22,9 @@ class GoogleLoginViewSet(viewsets.ViewSet):
     def login(self, request):
         input_serializer = InputSerializer(data=request.GET)
         input_serializer.is_valid(raise_exception=True)
-        frontend_env = request.headers.get('X-Frontend-Env', '').lower()
-
+        
+        front_end_request_origin = request.headers.get('origin', '').lower()
+        
         validated_data = input_serializer.validated_data
         code = validated_data.get('code')
         error = validated_data.get('error')
@@ -34,7 +35,7 @@ class GoogleLoginViewSet(viewsets.ViewSet):
             params = urlencode({'error': error})
             return redirect(f'{login_url}?{params}')
 
-        redirect_uri = settings.LOCAL_REDIRECT_URI if frontend_env == 'local' else settings.REDIRECT_URI
+        redirect_uri = settings.LOCAL_REDIRECT_URI if 'localhost' in front_end_request_origin else settings.REDIRECT_URI
 
         access_token = google_get_access_token(code=code, redirect_uri=redirect_uri)
         user_data = google_get_user_info(access_token=access_token)
