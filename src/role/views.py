@@ -26,7 +26,7 @@ class RoleUserViewSet(viewsets.ViewSet):
         if not user:
             return Response({"error": "User not found."}, status=status.HTTP_404_NOT_FOUND)
         # If no group is provided, remove the role
-        if 'group' not in request.data or request.data['group'] in [None, ""]:
+        if 'group' not in request.data or request.data['group'] in [None, "",0]:
             deleted, _ = RoleUser.objects.filter(ep_user_id=user.id).delete()
             return Response({
                 "message": "Role removed successfully" if deleted else "No role to remove"

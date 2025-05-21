@@ -8,13 +8,11 @@ class CanAssignRole(BasePermission):
         user_role = request.user.role
         target_role_id = request.data.get('group') 
 
-        if not target_role_id:
-            return False 
-
-        try:
-            target_role = Group.objects.get(id=target_role_id).name
-        except Group.DoesNotExist:
-            return False 
+        if target_role_id not in  [None, "",0]:
+            try:
+                target_role = Group.objects.get(id=target_role_id).name
+            except Group.DoesNotExist:
+                return False 
 
         if user_role == 'Super Admin':
             return True
