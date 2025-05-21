@@ -4,6 +4,8 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.response import Response
+from rest_framework import status
 from .models import Course
 from .serializers import CourseListSerializer, CourseSerializer
 from role.permissions import IsAdminSuperAdminMentor
@@ -21,7 +23,9 @@ tags_param = openapi.Parameter(
 is_draft_param = openapi.Parameter(
     'is_draft', openapi.IN_QUERY, description="Filter by draft status (true/false)", type=openapi.TYPE_BOOLEAN
 )
-
+get_count_param = openapi.Parameter(
+    'get_count', openapi.IN_QUERY, description="Get the count of courses", type=openapi.TYPE_BOOLEAN
+)
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all().order_by('-created_at')
     serializer_class = CourseSerializer
@@ -67,9 +71,15 @@ class CourseViewSet(viewsets.ModelViewSet):
     @swagger_auto_schema(
         operation_summary="Get all courses",
         operation_description="Retrieve all courses. You can filter by domain and tags.",
-        manual_parameters=[domain_param, tags_param, is_draft_param],
+        manual_parameters=[domain_param, tags_param, is_draft_param, get_count_param],
         responses={200: CourseListSerializer(many=True)}
 
     )
     def list(self, request, *args, **kwargs):
+        get_count = request.query_params.get('get_count') in ['true', 'True', '1']
+
+        if get_count:
+            count = self.filter_queryset(self.get_queryset()).count()
+            return Response({'count': count}, status=status.HTTP_200_OK)
+
         return super().list(request, *args, **kwargs)
