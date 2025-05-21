@@ -1,0 +1,172 @@
+from rest_framework import viewsets, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import action
+
+from mytodo.permissions import CanUpdateToDoPermission, CanViewUserToDos
+from .models import ToDo, ToDoAssignment
+from .serializers import ToDoAssignmentOutputSerializer, ToDoSerializer, ToDoAssignmentSerializer
+from user.authentication import CustomJWTAuthentication
+from .service import get_assigned_todos, get_todos, update_todo, get_todo_assignments, create_todo_assignment, update_todo_assignment, delete_todo_assignment
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+
+
+
+class ToDoViewSet(viewsets.ViewSet):
+    """
+    API for managing ToDo items.
+    """
+    authentication_classes = [CustomJWTAuthentication]
+
+    @action(detail=False, methods=['get'], url_path='list', permission_classes=[IsAuthenticated])
+    def list_todos(self, request):
+        """
+            List all ToDo items.
+            - Employees: only see their own created ToDos.
+            - Mentors: only see their own created ToDos.
+            - Admins/Super Admins: see all ToDos.
+        """
+        todos = get_todos(request.user)
+        serializer = ToDoSerializer(todos, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        method='post',
+        request_body=ToDoSerializer,
+        operation_summary="Create a new ToDo item",
+        responses={200: openapi.Response(description="Todo Created successfully"), 400: "Validation error"},
+    )
+    @action(detail=False, methods=['post'], url_path='create',  permission_classes=[IsAuthenticated])
+    def create_todo(self, request):
+        """
+        Create a new ToDo item.
+        """
+        serializer = ToDoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        todo = serializer.save(created_by=request.user) 
+        
+        # Auto-assign if creator is an employee
+        if request.user.role not in ["Super Admin", "Admin", "Mentor"]:
+            if not ToDoAssignment.objects.filter(todo=todo, user=request.user).exists():
+                ToDoAssignment.objects.create(
+                    todo=todo,
+                    user=request.user,
+                    self_assigned=True
+                )
+        return Response(ToDoSerializer(todo).data, status=status.HTTP_201_CREATED)
+
+    @swagger_auto_schema(
+        method='put',
+        request_body=ToDoSerializer,
+        operation_summary="Update an existing ToDo item",
+        responses={200: openapi.Response(description="ToDo updated successfully"), 400: "Validation error"},
+    )
+    @action(detail=True, methods=['put'], url_path='update', permission_classes=[IsAuthenticated, CanUpdateToDoPermission])
+    def update_todo(self, request, pk=None):
+        """
+        Update an existing ToDo item.
+        """
+        todo = get_object_or_404(ToDo, pk=pk)
+        self.check_object_permissions(request, todo)
+
+        serializer = ToDoSerializer(todo, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        updated_todo = update_todo(todo, serializer.validated_data)
+        return Response(ToDoSerializer(updated_todo).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['delete'], url_path='delete', permission_classes=[IsAuthenticated, CanUpdateToDoPermission])
+    def delete_todo(self, request, pk=None):
+        """
+        Delete a ToDo item.
+        """
+        todo = get_object_or_404(ToDo, pk=pk)
+        self.check_object_permissions(request, todo)
+
+        response = todo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ToDoAssignmentViewSet(viewsets.ViewSet):
+    """
+    API for managing ToDo assignments.
+    """
+    authentication_classes = [CustomJWTAuthentication]
+
+    @swagger_auto_schema(
+        method='get',
+        operation_summary="List of all Assigned ToDo.",
+        responses={200: ToDoAssignmentOutputSerializer, 404: 'Not Found'},
+    )
+    @action(detail=False, methods=['get'], url_path='assigned/list', permission_classes=[IsAuthenticated])
+    def list_assignments(self, request):
+        """
+        List all ToDo assignments.
+        """
+        assignments = get_todo_assignments()
+        serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+        method='get',
+        operation_summary="List ToDo items assigned to a specific user.",
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="User ID", type=openapi.TYPE_INTEGER, required=False)
+        ]
+    )
+    @action(detail=False, methods=['get'], url_path='assigned', permission_classes=[IsAuthenticated, CanViewUserToDos])
+    def assigned_todos(self, request):
+        """
+        List ToDo items assigned to a specific user (via query param `user_id`) or 
+        to the current authenticated user.
+        """
+        user_id = request.query_params.get('user_id', request.user.id)
+
+        assignments = get_assigned_todos(user_id)
+        serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    @swagger_auto_schema(
+        method='post',
+        request_body=ToDoAssignmentSerializer,
+        operation_summary="Assign a ToDo item to a user",
+        responses={200: openapi.Response(description="Todo Created successfully"), 400: "Validation error"},
+    )
+    @action(detail=False, methods=['post'], url_path='assignment', permission_classes=[IsAuthenticated])
+    def create_assignment(self, request):
+        """
+        Create a new ToDo assignment.
+        """
+        serializer = ToDoAssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        todo = serializer.validated_data['todo']
+        user = serializer.validated_data['user']
+
+        # Prevent duplicates
+        if ToDoAssignment.objects.filter(todo=todo, user=user).exists():
+            return Response({"detail": "This ToDo is already assigned to this user."}, status=400)
+
+        assignment = serializer.save(assigned_by=request.user) 
+        return Response(ToDoAssignmentSerializer(assignment).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['put'], url_path='assignment', permission_classes=[IsAuthenticated])   
+    def update_assignment(self, request, pk=None):
+        """
+        Update an existing ToDo assignment.
+        """
+        assignment = get_object_or_404(ToDoAssignment, pk=pk)
+        serializer = ToDoAssignmentSerializer(assignment, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        updated_assignment = update_todo_assignment(assignment, serializer.validated_data)
+        return Response(ToDoAssignmentSerializer(updated_assignment).data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['delete'], url_path='assignment', permission_classes=[IsAuthenticated])
+    def delete_assignment(self, request, pk=None):
+        """
+        Delete a ToDo assignment.
+        """
+        assignment = get_object_or_404(ToDoAssignment, pk=pk)
+        delete_todo_assignment(assignment)
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -13,6 +13,7 @@ v1_patterns = [
     path('domain-designation/', include(('user.domain_designation_urls', 'domain-designation'), namespace='domain-designation')),
     path('courses/', include(('course.urls', 'course'), namespace='course')),
     path('tags/', include(('course.tags_urls', 'tags'), namespace='tags')),
+    path('mytodo/', include(('mytodo.urls', 'mytodo'), namespace='mytodo')),
 
 ]
 
