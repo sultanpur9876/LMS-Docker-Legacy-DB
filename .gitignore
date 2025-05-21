@@ -11,5 +11,4 @@ src/role/__pycache__/
 .idea/
 .scannerwork/
 src/slack_integration/__pycache__/
-src/slack_integration/__pycache__/
-src/slack_integration/__pycache__/
+src/course/__pycache__/
