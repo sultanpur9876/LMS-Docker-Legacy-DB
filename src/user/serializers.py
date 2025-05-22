@@ -5,7 +5,7 @@ class UserSerializer(serializers.ModelSerializer):
     designation = serializers.CharField(source='designation.name', read_only=True)
     class Meta:
         model = Users
-        fields = ['id', 'name', 'email', 'role', 'designation', 'location', 'image']
+        fields = ['id', 'name', 'email', 'role', 'designation', 'location', 'image', 'doj']
         
 class EmailInputSerializer(serializers.Serializer):
     email = serializers.EmailField()
