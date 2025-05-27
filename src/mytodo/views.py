@@ -19,19 +19,25 @@ class ToDoViewSet(viewsets.ViewSet):
     API for managing ToDo items.
     """
     authentication_classes = [CustomJWTAuthentication]
-
+    @swagger_auto_schema(
+        manual_parameters=[
+            openapi.Parameter('created_by_me', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN, required=False)
+        ]
+    )
     @action(detail=False, methods=['get'], url_path='list', permission_classes=[IsAuthenticated])
     def list_todos(self, request):
         """
-            List all ToDo items.
-            - Employees: only see their own created ToDos.
-            - Mentors: only see their own created ToDos.
-            - Admins/Super Admins: see all ToDos.
+        List ToDo items.
+        - Admins/Super Admins: see all ToDos.
+        - Employees and Mentors:
+            - if 'created_by_me=true' -> only ToDos created by the user
+            - else -> ToDos created by or assigned to them
         """
-        todos = get_todos(request.user)
+        created_by_me = request.query_params.get('created_by_me', '').lower() == 'true'
+        todos = get_todos(request.user, created_by_me=created_by_me)
         serializer = ToDoSerializer(todos, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-
+    
     @swagger_auto_schema(
         method='post',
         request_body=ToDoSerializer,
@@ -97,6 +103,9 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
     @swagger_auto_schema(
         method='get',
         operation_summary="List of all Assigned ToDo.",
+        manual_parameters=[
+            openapi.Parameter('assigned_to_me', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN, required=False)
+        ],
         responses={200: ToDoAssignmentOutputSerializer, 404: 'Not Found'},
     )
     @action(detail=False, methods=['get'], url_path='assigned/list', permission_classes=[IsAuthenticated])
@@ -104,7 +113,8 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         """
         List all ToDo assignments.
         """
-        assignments = get_todo_assignments()
+        assigned_to_me = request.query_params.get('assigned_to_me', '').lower() == 'true'
+        assignments = get_todo_assignments(assigned_to_me)
         serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
