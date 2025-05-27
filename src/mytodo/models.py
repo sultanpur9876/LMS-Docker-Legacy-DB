@@ -2,10 +2,18 @@ from django.db import models
 from user.models import Users
 
 class ToDo(models.Model):
+    DURATION_UNIT_CHOICES = [
+        ('hours', 'Hours'),
+        ('weeks', 'Weeks'),
+        ('days', 'Days'),
+        ('months', 'Months'),
+    ]
     task_name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
-    created_by = models.ForeignKey(Users, related_name='created_tasks', on_delete=models.DO_NOTHING, db_constraint=False)    
-    due_date = models.DateField(null=True, blank=True)
+    created_by = models.ForeignKey(Users, related_name='created_tasks', on_delete=models.DO_NOTHING, db_constraint=False)
+    external_link = models.URLField(blank=True, null=True)   
+    duration = models.PositiveIntegerField(default=0)
+    duration_unit = models.CharField(max_length=10, choices=DURATION_UNIT_CHOICES, default='hours')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
