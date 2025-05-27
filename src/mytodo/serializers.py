@@ -3,6 +3,7 @@ from .models import ToDo, ToDoAssignment
 from user.models import Users
 
 class ToDoSerializer(serializers.ModelSerializer):
+    created_by = serializers.StringRelatedField(read_only=True)
     class Meta:
         model = ToDo
         fields = '__all__'

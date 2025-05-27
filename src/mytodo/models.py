@@ -4,7 +4,8 @@ from user.models import Users
 class ToDo(models.Model):
     task_name = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
-    created_by = models.ForeignKey(Users, related_name='created_tasks', on_delete=models.DO_NOTHING, db_constraint=False)    
+    created_by = models.ForeignKey(Users, related_name='created_tasks', on_delete=models.DO_NOTHING, db_constraint=False)
+    external_link = models.URLField(blank=True, null=True)   
     due_date = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
