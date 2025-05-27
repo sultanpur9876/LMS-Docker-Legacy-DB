@@ -1,11 +1,16 @@
 from .models import ToDo, ToDoAssignment
 
 
-def get_todos(user):
-    """Retrieve all ToDo items."""
-    if user.role not in ['Admin', 'Super Admin']:
+def get_todos(user, created_by_me=False):
+    """Retrieve ToDos based on user role and optional filter."""
+    if user.role in ['Admin', 'Super Admin']:
+        return ToDo.objects.all()
+
+    if created_by_me:
         return ToDo.objects.filter(created_by=user)
-    return ToDo.objects.all()
+
+    return ToDo.objects.filter(created_by=user)
+
 
 def update_todo(todo, data):
     """Update an existing ToDo item."""
@@ -14,8 +19,10 @@ def update_todo(todo, data):
     todo.save()
     return todo
 
-def get_todo_assignments():
+def get_todo_assignments(assigned_to_me=None):
     """Retrieve all ToDo assignments."""
+    if assigned_to_me:
+        return ToDoAssignment.objects.filter( self_assigned=False ).prefetch_related('todo', 'user', 'assigned_by')
     return ToDoAssignment.objects.prefetch_related('todo', 'user', 'assigned_by').all()
 
 def get_assigned_todos(user_id):
