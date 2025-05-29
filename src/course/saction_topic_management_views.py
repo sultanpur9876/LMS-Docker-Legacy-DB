@@ -4,12 +4,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.exceptions import NotFound
-from course.models import Course, Topic
+from course.models import Course, Section
 from course.service import create_sections_with_topics
-from utils.helpers import parse_formdata_to_json
+from role.permissions import IsAdminSuperAdminMentor
+from user.authentication import CustomJWTAuthentication
 from .serializers import SectionSerializer, TopicSerializer, SectionInputSerializer
-from rest_framework.parsers import MultiPartParser, FormParser
-from rest_framework.exceptions import ParseError
+from rest_framework.parsers import MultiPartParser
 from drf_yasg import openapi
 from django.core.files.storage import default_storage
 
@@ -17,6 +17,8 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
     """
     API for managing sections and topics.
     """
+    authentication_classes = [CustomJWTAuthentication]
+
     @swagger_auto_schema(
         method='post',
         operation_description="Upload a resource file for a Topic (optional topic_id to attach it)",
@@ -27,7 +29,7 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
                         ],
         responses={200: openapi.Response('File uploaded successfully')}
     )
-    @action(detail=False, methods=['post'], url_path='upload-resource', parser_classes=[MultiPartParser])
+    @action(detail=False, methods=['post'], url_path='upload-resource', parser_classes=[MultiPartParser], permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
     def upload_resource(self, request):
         file = request.FILES.get('file')
         path = default_storage.save(f'topics/resources/{file.name}', file)
@@ -40,7 +42,7 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
         operation_summary="Create multiple sections with topics and resources",
         responses={201: "Sections and topics created successfully", 400: "Validation error"},
     )
-    @action(detail=True, methods=['post'], url_path='create')
+    @action(detail=True, methods=['post'], url_path='create', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
     def create_sections_with_topics(self, request, pk=None):
         """
         Create multiple sections and their associated topics with uploaded file URLs.
@@ -64,3 +66,50 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
             "message": "Sections and topics created successfully",
             "sections": SectionSerializer(sections, many=True).data
         }, status=status.HTTP_201_CREATED)
+    
+    @swagger_auto_schema(
+        method='get',
+        operation_summary="Get all sections of a course",
+        responses={200: SectionSerializer(many=True)}
+    )
+    @action(detail=True, methods=['get'], url_path='sections', permission_classes=[IsAuthenticated])
+    def list_sections_of_course(self, request, pk=None):
+        """
+        Get all sections belonging to a specific course.
+        `pk` is the course_id from the URL.
+        """
+        try:
+            course = Course.objects.get(pk=pk)
+        except Course.DoesNotExist:
+            raise NotFound(detail=f"Course with id {pk} not found")
+
+        sections = course.sections.all()
+        serializer = SectionSerializer(sections, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        method='get',
+        manual_parameters=[
+            openapi.Parameter('section_id', openapi.IN_QUERY, description="ID of the section", type=openapi.TYPE_INTEGER, required=True),
+        ],
+        operation_summary="Get all topics of a section",
+        responses={200: TopicSerializer(many=True)}
+    )
+    @action(detail=False, methods=['get'], url_path='section-topics', permission_classes=[IsAuthenticated])
+    def list_topics_of_section(self, request):
+        """
+        Get all topics belonging to a specific section.
+        Requires `section_id` as query param.
+        """
+        section_id = request.query_params.get('section_id')
+        if not section_id:
+            return Response({"detail": "Missing required query parameter `section_id`."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            section = Section.objects.get(pk=section_id)
+        except Section.DoesNotExist:
+            raise NotFound(detail=f"Section with id {section_id} not found")
+
+        topics = section.topics.all()
+        serializer = TopicSerializer(topics, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
