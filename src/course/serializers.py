@@ -12,7 +12,7 @@ class CourseListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Course
-        fields = ['id','title', 'description', 'self_paced', 'duration', 'tags', 'domain', 'image', 'created_at']
+        fields = ['id','title', 'description', 'self_paced', 'duration', 'tags', 'domain', 'image', 'created_at', 'is_draft']
 
     def get_duration(self, obj):
         return f"{obj.duration} {obj.duration_unit}"
