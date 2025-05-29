@@ -40,7 +40,7 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
         operation_summary="Create multiple sections with topics and resources",
         responses={201: "Sections and topics created successfully", 400: "Validation error"},
     )
-    @action(detail=True, methods=['post'], url_path='bulk-create')
+    @action(detail=True, methods=['post'], url_path='create')
     def create_sections_with_topics(self, request, pk=None):
         """
         Create multiple sections and their associated topics with uploaded file URLs.
