@@ -27,6 +27,8 @@ def create_section_with_course(section_data, course):
 def get_or_create_topic(topic_data):
     topic_id = topic_data.pop('id', None)
     upload_resource_url = topic_data.pop('upload_resource_url', None)
+    
+    topic_data.pop('point_person_user_ids', None)
 
     if topic_id:
         topic = Topic.objects.filter(id=topic_id).first()
