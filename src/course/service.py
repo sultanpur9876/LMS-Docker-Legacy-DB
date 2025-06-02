@@ -55,3 +55,39 @@ def assign_point_persons(topic, user_ids):
         user = Users.objects.filter(id=user_id).first()
         if user:
             TopicPointPerson.objects.get_or_create(topic=topic, user=user)
+
+
+def update_section_with_topics(section_id, updated_data):
+    topics_data = updated_data.pop('topics', [])
+    course = updated_data.pop('course', None)
+
+    try:
+        section = Section.objects.get(id=section_id)
+    except Section.DoesNotExist:
+        raise serializers.ValidationError(f"Section with ID {section_id} not found.")
+
+    # Update section fields
+    for attr, value in updated_data.items():
+        setattr(section, attr, value)
+    section.save()
+
+    if course:
+        CourseSection.objects.update_or_create(course=course, section=section)
+
+    new_topic_ids = set()
+
+    for topic_data in topics_data:
+        topic = get_or_create_topic(topic_data)
+        new_topic_ids.add(topic.id)
+
+        # Create relationship if not exists
+        SectionTopic.objects.get_or_create(section=section, topic=topic)
+
+        # Reassign point persons
+        TopicPointPerson.objects.filter(topic=topic).delete()
+        assign_point_persons(topic, topic_data.get('point_person_user_ids', []))
+
+    # remove old topics not in updated list
+    SectionTopic.objects.filter(section=section).exclude(topic_id__in=new_topic_ids).delete()
+
+    return section

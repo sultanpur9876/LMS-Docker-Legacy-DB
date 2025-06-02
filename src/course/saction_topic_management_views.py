@@ -4,8 +4,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.exceptions import NotFound
-from course.models import Course, Section
-from course.service import create_sections_with_topics
+from course.models import Course, Section, Topic
+from course.service import create_sections_with_topics, update_section_with_topics
 from role.permissions import IsAdminSuperAdminMentor
 from user.authentication import CustomJWTAuthentication
 from .serializers import SectionSerializer, TopicSerializer, SectionInputSerializer
@@ -113,3 +113,60 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
         topics = section.topics.all()
         serializer = TopicSerializer(topics, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        method='put',
+        request_body=SectionInputSerializer,
+        operation_summary="Update a section and its topics",
+        responses={200: "Section updated successfully", 400: "Validation error"},
+    )
+    @action(detail=True, methods=['put'], url_path='update-section', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def update_section_with_topics(self, request, pk=None):
+        """
+        Update a specific section and its associated topics.
+        `pk` is the section ID.
+        """
+        try:
+            section = Section.objects.get(pk=pk)
+        except Section.DoesNotExist:
+            raise NotFound(detail=f"Section with id {pk} not found")
+
+        serializer = SectionInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        updated_section = update_section_with_topics(section.id, {**serializer.validated_data, "course": section.course})
+
+        return Response({
+            "message": "Section and topics updated successfully",
+            "section": SectionSerializer(updated_section).data
+        }, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        method='delete',
+        operation_summary="Delete a topic by ID",
+        responses={204: "Topic deleted successfully", 404: "Topic not found"}
+    )
+    @action(detail=True, methods=['delete'], url_path='topic', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def delete_topic(self, request, pk=None):
+        try:
+            topic = Topic.objects.get(pk=pk)
+        except Topic.DoesNotExist:
+            raise NotFound(detail=f"Topic with id {pk} not found")
+
+        topic.delete()
+        return Response({"message": f"Topic {pk} deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
+
+    @swagger_auto_schema(
+        method='delete',
+        operation_summary="Delete a section by ID",
+        responses={204: "Section deleted successfully", 404: "Section not found"}
+    )
+    @action(detail=True, methods=['delete'], url_path='section', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def delete_section(self, request, pk=None):
+        try:
+            section = Section.objects.get(pk=pk)
+        except Section.DoesNotExist:
+            raise NotFound(detail=f"Section with id {pk} not found")
+
+        section.delete()
+        return Response({"message": f"Section {pk} deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
