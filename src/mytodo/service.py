@@ -1,4 +1,5 @@
 from .models import ToDo, ToDoAssignment
+from datetime import datetime
 
 
 def get_todos(user, created_by_me=False):
@@ -45,3 +46,11 @@ def update_todo_assignment(assignment, data):
 def delete_todo_assignment(assignment):
     """Delete a ToDo assignment."""
     assignment.delete()
+
+def extract_date_from_datetime(datetime_obj):
+    """
+    Extracts the date part from a datetime object.
+    """
+    if isinstance(datetime_obj, datetime):
+        return datetime_obj.date()
+    return datetime_obj
