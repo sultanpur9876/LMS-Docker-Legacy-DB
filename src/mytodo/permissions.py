@@ -44,3 +44,17 @@ class CanViewUserToDos(BasePermission):
         # If no user_id provided, it's their own todos — always allowed
         elif not target_user_id or str(logged_in_user.id) == str(target_user_id):
             return True
+
+class CanUpdateBenchmark(BasePermission):
+    """
+    Allows update only if the user is assigned the ToDo or is the creator.
+    """
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        # Check if the current user is the assignee or the creator of the ToDo
+        if user.role in ['Admin', 'Super Admin']:
+            return True
+        
+        return obj.user == user or obj.todo.created_by == user
+        

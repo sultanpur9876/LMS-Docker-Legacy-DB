@@ -4,9 +4,9 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
 
-from mytodo.permissions import CanUpdateToDoPermission, CanViewUserToDos
+from mytodo.permissions import CanUpdateBenchmark, CanUpdateToDoPermission, CanViewUserToDos
 from .models import ToDo, ToDoAssignment
-from .serializers import ToDoAssignmentOutputSerializer, ToDoSerializer, ToDoAssignmentSerializer
+from .serializers import ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoSerializer, ToDoAssignmentSerializer
 from user.authentication import CustomJWTAuthentication
 from .service import get_assigned_todos, get_todos, update_todo, get_todo_assignments, create_todo_assignment, update_todo_assignment, delete_todo_assignment
 from drf_yasg import openapi
@@ -180,3 +180,20 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         assignment = get_object_or_404(ToDoAssignment, pk=pk)
         delete_todo_assignment(assignment)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @swagger_auto_schema(
+        method='put',
+        request_body=ToDoAssignmentUpdateBenchmarkSerializer,
+        operation_summary="Update benchmark value for a specific ToDo assignment",
+        responses={200: openapi.Response(description="Benchmark updated successfully"), 404: "Not Found"},
+    )
+    @action(detail=True, methods=['put'], url_path='update-benchmark', permission_classes=[IsAuthenticated, CanUpdateBenchmark])
+    def update_benchmark(self, request, pk=None):
+        """
+        Update the benchmark value of a specific ToDo assignment.
+        """
+        assignment = get_object_or_404(ToDoAssignment, pk=pk)
+        serializer = ToDoAssignmentUpdateBenchmarkSerializer(assignment, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)

@@ -28,3 +28,9 @@ class ToDoAssignmentOutputSerializer(serializers.ModelSerializer):
         model = ToDoAssignment
         fields = ['id', 'task_name', 'description', 'created_by', 'self_assigned',
                   'created_at', 'due_date', 'benchmark', 'assigned_by']
+        
+class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ToDoAssignment
+        fields = ['benchmark']
+        
