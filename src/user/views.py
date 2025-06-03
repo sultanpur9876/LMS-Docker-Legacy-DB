@@ -98,3 +98,26 @@ class UserViewSet(viewsets.ViewSet):
 
         serializer = UserSerializer(user)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @swagger_auto_schema(
+        method='get',
+        operation_description="Search for users by name or email using a single query parameter.",
+        manual_parameters=[
+            openapi.Parameter('query', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Name or email of the user to search for"),
+        ],
+        responses={200: UserListSerializer(many=True), 404: 'No users found'}
+    )
+    @action(detail=False, methods=['get'], url_path='search', permission_classes=[IsAuthenticated])
+    def search_users(self, request):
+        query = request.query_params.get('query')
+
+        if not query:
+            return Response({"detail": "Please provide a query to search."}, status=status.HTTP_400_BAD_REQUEST)
+
+        users = Users.active.filter(name__icontains=query) | Users.active.filter(email__icontains=query)
+
+        if not users.exists():
+            return Response({"detail": "No users found."}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = UserListSerializer(users, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
