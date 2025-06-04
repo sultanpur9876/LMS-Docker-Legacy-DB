@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 
 from mytodo.permissions import CanUpdateBenchmark, CanUpdateToDoPermission, CanViewUserToDos
 from .models import ToDo, ToDoAssignment
-from .serializers import ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoSerializer, ToDoAssignmentSerializer
+from .serializers import BulkToDoAssignmentSerializer, ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoSerializer, ToDoAssignmentSerializer
 from user.authentication import CustomJWTAuthentication
 from .service import get_assigned_todos, get_todos, update_todo, get_todo_assignments, create_todo_assignment, update_todo_assignment, delete_todo_assignment
 from drf_yasg import openapi
@@ -140,8 +140,8 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
 
     @swagger_auto_schema(
         method='post',
-        request_body=ToDoAssignmentSerializer,
-        operation_summary="Assign a ToDo item to a user",
+        request_body=BulkToDoAssignmentSerializer,
+        operation_summary="Assign a ToDo item to a multiple users",
         responses={200: openapi.Response(description="Todo Created successfully"), 400: "Validation error"},
     )
     @action(detail=False, methods=['post'], url_path='assignment', permission_classes=[IsAuthenticated])
@@ -149,29 +149,28 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         """
         Create a new ToDo assignment.
         """
-        serializer = ToDoAssignmentSerializer(data=request.data)
+        serializer = BulkToDoAssignmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         todo = serializer.validated_data['todo']
-        user = serializer.validated_data['users']
+        users = serializer.validated_data['user']
 
-        # Prevent duplicates
-        if ToDoAssignment.objects.filter(todo=todo, user=user).exists():
-            return Response({"detail": "This ToDo is already assigned to this user."}, status=400)
+        created_assignments = []
+        already_assigned = []
+
+        for user in users:
+            if ToDoAssignment.objects.filter(todo=todo, user=user).exists():
+                already_assigned.append(user.id)
+                continue
+            assignment = ToDoAssignment.objects.create(todo=todo, user=user, assigned_by=request.user)
+            created_assignments.append(assignment)
+
 
         assignment = serializer.save(assigned_by=request.user) 
-        return Response(ToDoAssignmentSerializer(assignment).data, status=status.HTTP_201_CREATED)
-
-    @action(detail=True, methods=['put'], url_path='assignment', permission_classes=[IsAuthenticated])   
-    def update_assignment(self, request, pk=None):
-        """
-        Update an existing ToDo assignment.
-        """
-        assignment = get_object_or_404(ToDoAssignment, pk=pk)
-        serializer = ToDoAssignmentSerializer(assignment, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        updated_assignment = update_todo_assignment(assignment, serializer.validated_data)
-        return Response(ToDoAssignmentSerializer(updated_assignment).data, status=status.HTTP_200_OK)
-
+        return Response({
+                "created": ToDoAssignmentSerializer(created_assignments, many=True).data,
+                "already_assigned": already_assigned
+            }, status=status.HTTP_201_CREATED)
+    
     @action(detail=True, methods=['delete'], url_path='assignment', permission_classes=[IsAuthenticated])
     def delete_assignment(self, request, pk=None):
         """

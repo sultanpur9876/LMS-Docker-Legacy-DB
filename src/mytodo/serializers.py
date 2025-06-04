@@ -20,9 +20,13 @@ class ToDoAssignmentOutputSerializer(serializers.ModelSerializer):
     task_name = serializers.CharField(source='todo.task_name')
     description = serializers.CharField(source='todo.description')
     created_by = serializers.StringRelatedField(read_only=True)
-    created_at = serializers.DateTimeField(source='todo.created_at')
+    created_at = serializers.SerializerMethodField()
     due_date = serializers.DateField(source='todo.due_date')
     assigned_by = serializers.StringRelatedField(read_only=True)
+
+    def get_created_at(self, obj):
+        from .service import extract_date_from_datetime
+        return extract_date_from_datetime(obj.todo.created_at)
 
     class Meta:
         model = ToDoAssignment
@@ -34,3 +38,6 @@ class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
         model = ToDoAssignment
         fields = ['benchmark']
         
+class BulkToDoAssignmentSerializer(serializers.Serializer):
+    todo = serializers.PrimaryKeyRelatedField(queryset=ToDo.objects.all())
+    users = serializers.PrimaryKeyRelatedField(queryset=Users.objects.all(), many=True)
