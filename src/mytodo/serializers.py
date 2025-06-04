@@ -4,6 +4,13 @@ from user.models import Users
 
 class ToDoSerializer(serializers.ModelSerializer):
     created_by = serializers.StringRelatedField(read_only=True)
+    due_date = serializers.DateField(allow_null=True, required=False)
+    
+    def to_internal_value(self, data):
+        if data.get("due_date") == "":
+            data["due_date"] = None
+        return super().to_internal_value(data)
+
     class Meta:
         model = ToDo
         fields = '__all__'
