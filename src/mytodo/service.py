@@ -4,11 +4,11 @@ from datetime import datetime
 
 def get_todos(user, created_by_me=False):
     """Retrieve ToDos based on user role and optional filter."""
-    if user.role in ['Admin', 'Super Admin']:
-        return ToDo.objects.all()
-
     if created_by_me:
         return ToDo.objects.filter(created_by=user)
+    
+    elif user.role in ['Admin', 'Super Admin']:
+        return ToDo.objects.all()
 
     return ToDo.objects.filter(created_by=user)
 
