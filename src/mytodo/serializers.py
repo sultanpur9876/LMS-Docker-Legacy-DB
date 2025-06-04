@@ -38,3 +38,6 @@ class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
         model = ToDoAssignment
         fields = ['benchmark']
         
+class BulkToDoAssignmentSerializer(serializers.Serializer):
+    todo = serializers.PrimaryKeyRelatedField(queryset=ToDo.objects.all())
+    users = serializers.PrimaryKeyRelatedField(queryset=Users.objects.all(), many=True)
