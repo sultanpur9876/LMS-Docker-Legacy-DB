@@ -92,7 +92,7 @@ class UserViewSet(viewsets.ViewSet):
     @action(detail=True, methods=['get'], url_path='detail', permission_classes=[IsAuthenticated, IsAdminSuperAdmin, IsMentorOfUser])
     def user_detail(self, request, pk=None):
         try:
-            user = Users.objects.get(pk=pk)
+            user = Users.active.get(pk=pk)
         except Users.DoesNotExist:
             return Response({"detail": "User not found"}, status=status.HTTP_404_NOT_FOUND)
 

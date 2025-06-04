@@ -17,6 +17,7 @@ class ToDoAssignmentSerializer(serializers.ModelSerializer):
         read_only_fields = ['assigned_by', 'assigned_at']
 
 class ToDoAssignmentOutputSerializer(serializers.ModelSerializer):
+    todo_id = serializers.PrimaryKeyRelatedField(source='todo.id', read_only=True)
     task_name = serializers.CharField(source='todo.task_name')
     description = serializers.CharField(source='todo.description')
     created_by = serializers.StringRelatedField(read_only=True)
@@ -30,7 +31,7 @@ class ToDoAssignmentOutputSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ToDoAssignment
-        fields = ['id', 'task_name', 'description', 'created_by', 'self_assigned',
+        fields = ['id', 'todo_id','task_name', 'description', 'created_by', 'self_assigned',
                   'created_at', 'due_date', 'benchmark', 'assigned_by']
         
 class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
@@ -40,4 +41,4 @@ class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
         
 class BulkToDoAssignmentSerializer(serializers.Serializer):
     todo = serializers.PrimaryKeyRelatedField(queryset=ToDo.objects.all())
-    users = serializers.PrimaryKeyRelatedField(queryset=Users.objects.all(), many=True)
+    users = serializers.PrimaryKeyRelatedField(queryset=Users.active.all(), many=True)

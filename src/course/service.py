@@ -52,7 +52,7 @@ def attach_resource_file(topic, upload_resource_url):
 
 def assign_point_persons(topic, user_ids):
     for user_id in user_ids:
-        user = Users.objects.filter(id=user_id).first()
+        user = Users.active.filter(id=user_id).first()
         if user:
             TopicPointPerson.objects.get_or_create(topic=topic, user=user)
 

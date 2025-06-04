@@ -123,24 +123,6 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
 
     @swagger_auto_schema(
         method='get',
-        operation_summary="List of all Assigned ToDo.",
-        manual_parameters=[
-            openapi.Parameter('assigned_to_me', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN, required=False)
-        ],
-        responses={200: ToDoAssignmentOutputSerializer, 404: 'Not Found'},
-    )
-    @action(detail=False, methods=['get'], url_path='assigned/list', permission_classes=[IsAuthenticated])
-    def list_assignments(self, request):
-        """
-        List all ToDo assignments.
-        """
-        assigned_to_me = request.query_params.get('assigned_to_me', '').lower() == 'true'
-        assignments = get_todo_assignments(assigned_to_me)
-        serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-    
-    @swagger_auto_schema(
-        method='get',
         operation_summary="List ToDo items assigned to a specific user.",
         manual_parameters=[
             openapi.Parameter('user_id', openapi.IN_QUERY, description="User ID", type=openapi.TYPE_INTEGER, required=False)

@@ -3,7 +3,7 @@ from django.http import JsonResponse
 
 def get_user_or_none(user_id):
     try:
-        return Users.objects.get(id=user_id)
+        return Users.active.get(id=user_id)
     except Users.DoesNotExist:
         return None
 

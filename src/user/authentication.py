@@ -12,7 +12,7 @@ class CustomJWTAuthentication(JWTAuthentication):
             raise InvalidToken("Token contained no recognizable user identification")
 
         try:
-            user = Users.objects.get(pk=user_id)
+            user = Users.active.get(pk=user_id)
         except Users.DoesNotExist:
             raise exceptions.AuthenticationFailed("User not found", code="user_not_found")
 
