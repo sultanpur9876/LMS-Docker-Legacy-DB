@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
 
 from mytodo.permissions import CanUpdateBenchmark, CanUpdateToDoPermission, CanViewUserToDos
+from user.serializers import UserListSerializer
 from .models import ToDo, ToDoAssignment
 from .serializers import BulkToDoAssignmentSerializer, ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoSerializer, ToDoAssignmentSerializer
 from user.authentication import CustomJWTAuthentication
@@ -93,6 +94,26 @@ class ToDoViewSet(viewsets.ViewSet):
         response = todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @swagger_auto_schema(
+    method='get',
+    operation_summary="List all users assigned to a specific ToDo",
+    responses={200: openapi.Response(description="List of assigned users")}
+    )
+    @action(detail=True, methods=['get'], url_path='assigned-users', permission_classes=[IsAuthenticated])
+    def assigned_users(self, request, pk=None):
+        """
+        List all users assigned to a specific ToDo item.
+        """
+        todo = get_object_or_404(ToDo, pk=pk)
+        assignments = ToDoAssignment.objects.filter(todo=todo).prefetch_related('user')
+        users = [assignment.user for assignment in assignments]
+        serializer = UserListSerializer(users, many=True)
+        # Keep only id, name, image fields
+        cleaned_data = [
+            {key: user[key] for key in ['id', 'name', 'image'] if key in user}
+            for user in serializer.data
+        ]
+        return Response(cleaned_data, status=status.HTTP_200_OK)
 
 class ToDoAssignmentViewSet(viewsets.ViewSet):
     """
