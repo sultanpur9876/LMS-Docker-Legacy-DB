@@ -152,7 +152,7 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         serializer = ToDoAssignmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         todo = serializer.validated_data['todo']
-        user = serializer.validated_data['user']
+        user = serializer.validated_data['users']
 
         # Prevent duplicates
         if ToDoAssignment.objects.filter(todo=todo, user=user).exists():
