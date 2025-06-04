@@ -152,7 +152,7 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         serializer = BulkToDoAssignmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         todo = serializer.validated_data['todo']
-        users = serializer.validated_data['user']
+        users = serializer.validated_data['users']
 
         created_assignments = []
         already_assigned = []
