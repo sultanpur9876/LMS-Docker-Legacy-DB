@@ -165,11 +165,11 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
             created_assignments.append(assignment)
 
 
-        assignment = serializer.save(assigned_by=request.user) 
         return Response({
-                "created": ToDoAssignmentSerializer(created_assignments, many=True).data,
-                "already_assigned": already_assigned
-            }, status=status.HTTP_201_CREATED)
+                            "message": "Assigned successfully.",
+                            "already_assigned": already_assigned
+                        }, status=status.HTTP_201_CREATED)
+
     
     @action(detail=True, methods=['delete'], url_path='assignment', permission_classes=[IsAuthenticated])
     def delete_assignment(self, request, pk=None):
