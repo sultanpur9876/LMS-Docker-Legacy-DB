@@ -217,3 +217,34 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+    method='post',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['todo_id', 'user_id'],
+        properties={
+            'todo_id': openapi.Schema(type=openapi.TYPE_INTEGER, description='ID of the ToDo'),
+            'user_id': openapi.Schema(type=openapi.TYPE_INTEGER, description='ID of the User to unassign'),
+        },
+    ),
+    operation_summary="Unassign a single user from a ToDo item",
+    responses={200: openapi.Response(description="User unassigned successfully"), 400: "Validation error"},
+    )
+    @action(detail=False, methods=['post'], url_path='unassignment', permission_classes=[IsAuthenticated])
+    def unassign_user(self, request):
+        """
+        Unassign a specific user from a ToDo item.
+        """
+        todo_id = request.data.get("todo_id")
+        user_id = request.data.get("user_id")
+
+        if not todo_id or not user_id:
+            return Response({"detail": "Both 'todo_id' and 'user_id' are required."}, status=400)
+
+        deleted, _ = ToDoAssignment.objects.filter(todo_id=todo_id, user_id=user_id).delete()
+        
+        if deleted:
+            return Response({"message": "User unassigned successfully."}, status=200)
+        else:
+            return Response({"message": "User was not assigned to this ToDo."}, status=404)
