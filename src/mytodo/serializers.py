@@ -33,17 +33,21 @@ class ToDoAssignmentOutputSerializer(serializers.ModelSerializer):
     description = serializers.CharField(source='todo.description')
     created_by = serializers.StringRelatedField(read_only=True)
     created_at = serializers.SerializerMethodField()
+    assigned_at = serializers.SerializerMethodField()
     due_date = serializers.DateField(source='todo.due_date')
     assigned_by = serializers.StringRelatedField(read_only=True)
 
     def get_created_at(self, obj):
         from .service import extract_date_from_datetime
         return extract_date_from_datetime(obj.todo.created_at)
-
+    
+    def get_assigned_at(self, obj):
+        from .service import extract_date_from_datetime
+        return extract_date_from_datetime(obj.assigned_at)
     class Meta:
         model = ToDoAssignment
         fields = ['id', 'todo_id','task_name', 'description', 'created_by', 'self_assigned',
-                  'created_at', 'due_date', 'benchmark', 'assigned_by']
+                  'created_at', 'due_date', 'benchmark', 'assigned_by', 'assigned_at']
         
 class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
     class Meta:
