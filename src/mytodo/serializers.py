@@ -55,5 +55,10 @@ class ToDoAssignmentUpdateBenchmarkSerializer(serializers.ModelSerializer):
         fields = ['benchmark']
         
 class BulkToDoAssignmentSerializer(serializers.Serializer):
-    todo = serializers.PrimaryKeyRelatedField(queryset=ToDo.objects.all())
+    todo = serializers.PrimaryKeyRelatedField(queryset=ToDo.objects.all(), required=True)
     users = serializers.PrimaryKeyRelatedField(queryset=Users.active.all(), many=True)
+
+    def validate_users(self, value):
+        if not value:
+            raise serializers.ValidationError("Please select a user.")
+        return value
