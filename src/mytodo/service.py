@@ -1,5 +1,6 @@
 from .models import ToDo, ToDoAssignment
 from datetime import datetime
+from django.db.models import Case, When, Value, IntegerField
 
 
 def get_todos(user, created_by_me=False):
@@ -28,9 +29,20 @@ def get_todo_assignments(assigned_to_me=None):
 
 def get_assigned_todos(user_id):
     """
-    Retrieve ToDo assignments for a given user ID.
+    Retrieve ToDo assignments for a given user ID or Login User.
     """
-    return ToDoAssignment.objects.filter(user_id=user_id).prefetch_related('todo', 'assigned_by', 'todo__created_by')
+    return ToDoAssignment.objects.filter(user_id=user_id).prefetch_related('todo', 'assigned_by', 'todo__created_by').annotate(
+        #  Prioritization:
+        #          0 → non-self-assigned & (in_progress or need_clarity)
+        #           1 → self-assigned & (in_progress or need_clarity)
+        #           2 → any completed
+        priority=Case(
+            When(self_assigned=False, benchmark__in=['in_progress', 'need_clarity'], then=Value(0)),
+            When(self_assigned=True, benchmark__in=['in_progress', 'need_clarity'], then=Value(1)),
+            When(benchmark='completed', then=Value(2)),
+            output_field=IntegerField()
+        )
+    ).order_by('priority', '-assigned_at')
 
 def create_todo_assignment(data):
     """Create a new ToDo assignment."""
