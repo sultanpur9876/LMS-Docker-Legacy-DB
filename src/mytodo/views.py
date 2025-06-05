@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
 
 from mytodo.permissions import CanUpdateBenchmark, CanUpdateToDoPermission, CanViewUserToDos
+from user.models import Users
 from user.serializers import UserListSerializer
 from .models import ToDo, ToDoAssignment
 from .serializers import BulkToDoAssignmentSerializer, ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoSerializer, ToDoAssignmentSerializer
@@ -222,11 +223,18 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         user_id = request.data.get("user_id")
 
         if not todo_id or not user_id:
-            return Response({"detail": "Both 'todo_id' and 'user_id' are required."}, status=400)
+            return Response({"detail": "'todo_id' and 'user_id' are required."}, status=400)
+
+        # Validate if todo_id and user_id are valid
+        if not ToDo.objects.filter(id=todo_id).exists():
+            return Response({"message": "Invalid 'todo_id'."}, status=400)
+
+        if not Users.active.filter(id=user_id).exists():
+            return Response({"message": "Invalid 'user_id'."}, status=400)
 
         deleted, _ = ToDoAssignment.objects.filter(todo_id=todo_id, user_id=user_id).delete()
         
         if deleted:
             return Response({"message": "User unassigned successfully."}, status=200)
         else:
-            return Response({"message": "User was not assigned to this ToDo."}, status=404)
+            return Response({"message": "Something went wrong, try again later."}, status=404)
