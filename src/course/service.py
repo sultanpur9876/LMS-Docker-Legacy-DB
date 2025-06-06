@@ -57,14 +57,11 @@ def assign_point_persons(topic, user_ids):
             TopicPointPerson.objects.get_or_create(topic=topic, user=user)
 
 
-def update_section_with_topics(section_id, updated_data):
+def update_section_with_topics(updated_data):
     topics_data = updated_data.pop('topics', [])
     course = updated_data.pop('course', None)
 
-    try:
-        section = Section.objects.get(id=section_id)
-    except Section.DoesNotExist:
-        raise serializers.ValidationError(f"Section with ID {section_id} not found.")
+    section = validate_section_and_topics(course, updated_data['id'], topics_data)
 
     # Update section fields
     for attr, value in updated_data.items():
@@ -87,7 +84,46 @@ def update_section_with_topics(section_id, updated_data):
         TopicPointPerson.objects.filter(topic=topic).delete()
         assign_point_persons(topic, topic_data.get('point_person_user_ids', []))
 
-    # remove old topics not in updated list
+    # Remove old topics not in updated list
     SectionTopic.objects.filter(section=section).exclude(topic_id__in=new_topic_ids).delete()
+
+    return section
+
+def is_section_linked_with_course(course, section):
+    """
+    Checks if a section is linked with a course.
+    """
+    return CourseSection.objects.filter(course=course, section=section).exists()
+
+def is_topic_linked_with_section(section, topic):
+    """
+    Checks if a topic is linked with a section.
+   """
+    return SectionTopic.objects.filter(section=section, topic=topic).exists()
+
+def validate_section_and_topics(course, section_id, topics_data):
+    """
+    Validates if the section is linked with the course and if the topics are linked with the section.
+    """
+    try:
+        section = Section.objects.get(id=section_id)
+    except Section.DoesNotExist:
+        raise serializers.ValidationError("Section not found.")
+
+    # Check if section is linked with the course
+    if course and not is_section_linked_with_course(course, section):
+        raise serializers.ValidationError("Section is not linked with the provided course.")
+
+    # Validate topics
+    for topic_data in topics_data:
+        topic_id = topic_data.get('id')
+        if topic_id:
+            try:
+                topic = Topic.objects.get(id=topic_id)
+            except Topic.DoesNotExist:
+                raise serializers.ValidationError(f"Topic with not found.")
+
+            if not is_topic_linked_with_section(section, topic):
+                raise serializers.ValidationError(f"Topic is not linked with the section.")
 
     return section
