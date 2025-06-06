@@ -1,5 +1,6 @@
 from rest_framework.permissions import BasePermission
 
+from mentorship.models import MentorMentee
 from user.models import Users
 
 class CanUpdateToDoPermission(BasePermission):
@@ -38,7 +39,10 @@ class CanViewUserToDos(BasePermission):
             return True
 
         elif logged_in_user.role == 'Mentor':
-            return True      #@TODO: Implement logic to check if the target user is a mentee of the mentor
+            if target_user_id:
+                return MentorMentee.objects.filter(mentor=logged_in_user, mentee_id=target_user_id).exists()
+
+            return True
 
         # If no user_id provided, it's their own todos — always allowed
         elif not target_user_id or str(logged_in_user.id) == str(target_user_id):

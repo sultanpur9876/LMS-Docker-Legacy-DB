@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
 
+from mentorship.services import get_mentees_for_mentor
 from mytodo.permissions import CanUpdateBenchmark, CanUpdateToDoPermission, CanViewUserToDos
 from user.models import Users
 from user.serializers import UserListSerializer
@@ -13,7 +14,7 @@ from user.authentication import CustomJWTAuthentication
 from .service import get_assigned_todos, get_todos, update_todo, get_todo_assignments, create_todo_assignment, update_todo_assignment, delete_todo_assignment
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-
+from utils import BENCHMARK_COLORS
 
 
 class ToDoViewSet(viewsets.ViewSet):
@@ -107,8 +108,16 @@ class ToDoViewSet(viewsets.ViewSet):
         """
         todo = get_object_or_404(ToDo, pk=pk)
         assignments = ToDoAssignment.objects.filter(todo=todo).prefetch_related('user')
-        users = [assignment.user for assignment in assignments]
-        serializer = UserListSerializer(users, many=True)
+        assigned_users = [assignment.user for assignment in assignments]
+
+        # @TODO: Implement logic to filter mentees for mentor
+        
+        # if request.user.role == 'Mentor':      
+        #     mentee_links = get_mentees_for_mentor(request.user.id)
+        #     mentee_ids = {link.mentee_id for link in mentee_links}
+        #     assigned_users = [user for user in assigned_users if user.id in mentee_ids]
+
+        serializer = UserListSerializer(assigned_users, many=True)
         # Keep only id, name, image fields
         cleaned_data = [
             {key: user[key] for key in ['id', 'name', 'image'] if key in user}
@@ -203,7 +212,8 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         serializer = ToDoAssignmentUpdateBenchmarkSerializer(assignment, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        benchmark_color = BENCHMARK_COLORS[serializer.data['benchmark']]
+        return Response({"banchmark":serializer.data['benchmark'], "color":benchmark_color}, status=status.HTTP_200_OK)
     
     @swagger_auto_schema(
     method='post',
