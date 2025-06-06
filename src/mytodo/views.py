@@ -14,7 +14,7 @@ from user.authentication import CustomJWTAuthentication
 from .service import get_assigned_todos, get_todos, update_todo, get_todo_assignments, create_todo_assignment, update_todo_assignment, delete_todo_assignment
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-
+from utils import BENCHMARK_COLORS
 
 
 class ToDoViewSet(viewsets.ViewSet):
@@ -212,7 +212,8 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         serializer = ToDoAssignmentUpdateBenchmarkSerializer(assignment, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        benchmark_color = BENCHMARK_COLORS[serializer.data['benchmark']]
+        return Response({"banchmark":serializer.data['benchmark'], "color":benchmark_color}, status=status.HTTP_200_OK)
     
     @swagger_auto_schema(
     method='post',
