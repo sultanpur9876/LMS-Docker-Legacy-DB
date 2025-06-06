@@ -57,14 +57,14 @@ def assign_point_persons(topic, user_ids):
             TopicPointPerson.objects.get_or_create(topic=topic, user=user)
 
 
-def update_section_with_topics(section_id, updated_data):
+def update_section_with_topics(updated_data):
     topics_data = updated_data.pop('topics', [])
     course = updated_data.pop('course', None)
 
     try:
-        section = Section.objects.get(id=section_id)
+        section = Section.objects.get(id=updated_data['id'])
     except Section.DoesNotExist:
-        raise serializers.ValidationError(f"Section with ID {section_id} not found.")
+        raise serializers.ValidationError(f"Section not found.")
 
     # Update section fields
     for attr, value in updated_data.items():

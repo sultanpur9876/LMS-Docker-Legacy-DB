@@ -127,18 +127,18 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
         `pk` is the section ID.
         """
         try:
-            section = Section.objects.get(pk=pk)
+            course = Course.objects.get(pk=pk)
         except Section.DoesNotExist:
-            raise NotFound(detail=f"Section with id {pk} not found")
+            raise NotFound(detail=f"course not found")
 
         serializer = SectionInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        updated_section = update_section_with_topics(section.id, {**serializer.validated_data, "course": section.course})
+        updated_section = update_section_with_topics({**serializer.validated_data, "course": course})
 
         return Response({
             "message": "Section and topics updated successfully",
-            "section": SectionSerializer(updated_section).data
+            "section": SectionInputSerializer(updated_section).data
         }, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(

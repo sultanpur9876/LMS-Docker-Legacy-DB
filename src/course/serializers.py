@@ -57,6 +57,7 @@ class TopicSerializer(serializers.ModelSerializer):
         model = Topic
         fields = ['id', 'title', 'content', 'attach_link', 'upload_resource_url', 'is_mandatory', 'proceed_on_grade', 'ai_powered_quiz_enabled', 'is_draft']
 class SectionInputSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False)
     title = serializers.CharField()
     is_draft = serializers.BooleanField()
     topics = TopicInputSerializer(many=True)
