@@ -4,12 +4,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from django.utils import timezone
 from course.models import Course, Section
+from course_engagement.service import mark_topic_completion, mark_course_as_started
 from user.authentication import CustomJWTAuthentication
 from user.models import Users
 from .models import CourseAssignment, UserCourseProgress
 from .serializers import (
+    AssignedUserSerializer,
     CourseAssignmentSerializer,
     CourseStartSerializer,
+    MarkTopicCompletionSerializer,
     SectionWithTopicsSerializer,
     UserAssignedCourseSerializer,
 )
@@ -67,45 +70,63 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         except Users.DoesNotExist:
             return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
         
-        print(f"Assigned Courses: {assigned_courses}")
-
         serializer = UserAssignedCourseSerializer(assigned_courses, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
+
+    @swagger_auto_schema(
+        method='get',
+        manual_parameters=[
+            openapi.Parameter('course_id', openapi.IN_QUERY, description="ID of the User", type=openapi.TYPE_INTEGER, required=True),
+        ],
+        operation_summary="Assigned users to a course",
+    )
+    @action(detail=False, methods=['get'], url_path='assigned-users', permission_classes=[])
+    def get_assigned_user(self, request):
+        course_id = request.query_params.get('course_id')
+        if Course.objects.filter(id=course_id).exists() is False:
+            return Response({"error": "Course does not exist."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            assigned_courses = CourseAssignment.objects.filter(course=course_id)
+        except Users.DoesNotExist:
+            return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = AssignedUserSerializer(assigned_courses, many=True)
+        
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+
     @swagger_auto_schema(
         method='post',
         request_body=CourseStartSerializer,
         operation_summary="Mark a course as started for a user",
-            responses={200: "Course start time updated", 400: "Validation error", 404: "Progress entry not found"}
+        responses={200: "Course start time updated", 400: "Validation error", 404: "Progress entry not found"}
     )
     @action(detail=False, methods=['post'], url_path='start-course', permission_classes=[IsAuthenticated, IsCourseAssignedPermission])
     def start_course(self, request):
         serializer = CourseStartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
-        user_id = serializer.validated_data['user_id']
-        course_id = serializer.validated_data['course_id']
 
-        # Ensure user_id is an integer
-        if isinstance(user_id, Users):
-            user_id = user_id.id
-        if isinstance(course_id, Course):
-            course_id = course_id.id
-            
-        progress, created = UserCourseProgress.objects.get_or_create(
-            user_id=user_id,
-            course_id=course_id,
-            defaults={'started_at': timezone.now()}
-        )
-        print(f"Progress Entry: {progress}, Created: {created}")
-        if not created and progress.started_at is None:
-            progress.started_at = timezone.now()
-            progress.save()
+        response_data = mark_course_as_started(serializer.validated_data)
 
-        return Response({
-            "message": "Course marked as started.",
-        }, status=status.HTTP_200_OK)
+        return Response(response_data, status=status.HTTP_200_OK)
     
+    @swagger_auto_schema(
+        method='post',
+        request_body=MarkTopicCompletionSerializer,
+        operation_summary="Mark a Topic as completed for a user",
+    )
+    @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
+    def mark_topic_complete(self, request):
+        topic_id = request.data.get("topic_id")
+        user_id = request.data.get("user_id")
+        result = mark_topic_completion(request.user, topic_id, user_id)
+
+        return Response(
+            {"message": result.get("message"), "is_fully_completed": result.get("is_fully_completed")},
+            status=result.get("status", status.HTTP_200_OK)
+        )
+        
     @swagger_auto_schema(
         method='get',
         manual_parameters=[

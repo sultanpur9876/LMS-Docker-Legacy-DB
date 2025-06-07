@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from course.serializers import TopicSerializer
 from .models import CourseAssignment, UserCourseProgress, UserSectionProgress, UserTopicProgress
-from course.models import Course, Section, SectionTopic, Topic
+from course.models import Course, CourseSection, Section, SectionTopic, Topic
 from user.models import Users
 
 
@@ -44,22 +44,30 @@ class UserAssignedCourseSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = CourseAssignment
-        fields = ['id', 'course', 'user', 'assigned_at']
-        read_only_fields = ['id', 'assigned_at']
+        fields = ['course']
 
     def to_representation(self, instance):
-        print(instance.course.description)
-        representation = super().to_representation(instance)
-        representation['user'] = instance.user.name if instance.user else None
-
-        representation['course'] = {
+        return {
             'id': instance.course.id,
             'title': instance.course.title,
             'description': instance.course.description,
+            'duration': f"{instance.course.duration} {instance.course.duration_unit}",
+            'self_paced': instance.course.self_paced,
             'image': instance.course.image.url if instance.course.image else None
         }
-        return representation
-    
+
+
+class AssignedUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourseAssignment
+        fields = ['user']
+
+    def to_representation(self, instance):
+        return {
+            'id': instance.user.id,
+            'name': instance.user.name
+        }
+        
 class CourseStartSerializer(serializers.Serializer):
     course_id = serializers.PrimaryKeyRelatedField(
         queryset=Course.objects.all(),
@@ -96,3 +104,31 @@ class SectionWithTopicsSerializer(serializers.ModelSerializer):
     def is_topic_completed(self, user, topic):
         # Add your logic here if you have a model that tracks completed topics per user
         return False  # Placeholder
+    
+class MarkTopicCompletionSerializer(serializers.Serializer):
+    user_id = serializers.PrimaryKeyRelatedField(
+        queryset=Users.active.all(),
+        error_messages={'does_not_exist': 'User not found.', 'invalid_pk': 'Invalid user ID.'}
+    )
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(),
+        error_messages={'does_not_exist': 'Course not found.', 'invalid_pk': 'Invalid course ID.'}
+    )
+    section_id = serializers.PrimaryKeyRelatedField(
+        queryset=Section.objects.all(),
+        error_messages={'does_not_exist': 'Section not found.', 'invalid_pk': 'Invalid section ID.'}
+    )
+    topic_id = serializers.PrimaryKeyRelatedField(
+        queryset=Topic.objects.all(),
+        error_messages={'does_not_exist': 'Topic not found.', 'invalid_pk': 'Invalid topic ID.'}
+    )
+
+    def validate(self, data):
+        topic = data['topic_id']
+        section = data['section_id']
+        course = data['course_id']
+        if not SectionTopic.objects.filter(topic=topic, section=section).exists():
+            raise serializers.ValidationError("Topic does not belong to any section.")
+        if not CourseSection.objects.filter(id=course.id, sections__id=section.id).exists():
+            raise serializers.ValidationError("Section does not belong to the course.")
+        return data
