@@ -1,13 +1,14 @@
 from django.utils import timezone
 from course.models import Topic, SectionTopic, CourseSection
-from .models import UserTopicProgress, UserCourseProgress 
+from .models import UserTopicProgress, UserCourseProgress, UserSectionProgress 
 
-def mark_topic_completion(request_user, topic_id, target_user_id=None):
+def mark_topic_completion(request_user, topic_id, target_user_id, course_id, section_id):
     """
     Handles marking a topic as complete from either a user or a point person/admin.
     
     Returns: dict with message and status
     """
+    print("Marking topic completion for user:", target_user_id, "topic:", topic_id, "course:", course_id, "section:", section_id)
     # Determine who is marking and for whom
     if request_user.role in ['Admin', 'Super Admin', 'Mentor'] or getattr(request_user, 'role', None) == 'point_person':
         user_id = request_user.id
@@ -18,23 +19,13 @@ def mark_topic_completion(request_user, topic_id, target_user_id=None):
 
     if not topic_id or not user_id:
         return {"error": "Missing topic_id or user_id", "status": 400}
-
-    try:
-        topic = Topic.objects.get(id=topic_id)
-        section_topic = SectionTopic.objects.select_related('section').get(topic=topic)
-        course_section = CourseSection.objects.select_related('course').get(section=section_topic.section)
-    except (Topic.DoesNotExist, SectionTopic.DoesNotExist, CourseSection.DoesNotExist):
-        return {"error": "Invalid topic, section, or course relationship", "status": 400}
-
     progress, _ = UserTopicProgress.objects.get_or_create(
-        user_id=target_user_id,
-        topic=topic,
-        defaults={
-            "section": section_topic.section,
-            "course": course_section.course
-        }
+        user_id=target_user_id.id,
+        topic=topic_id,
+        section=section_id,
+        course=course_id,
     )
-
+    print("Progress object:", progress)
     if marking_as == "user":
         progress.marked_by_user = True
         progress.marked_by_user_at = timezone.now()
@@ -52,26 +43,130 @@ def mark_topic_completion(request_user, topic_id, target_user_id=None):
 
     progress.save()
 
+    # Update section progress after marking the topic
+    section_progress_update = update_section_progress(user_id=target_user_id, course_id=course_id,
+                                                      section=section_id,
+                                                      topic_id=topic_id,
+                                                      )
+
     return {
         "message": f"Topic marked as completed by {marking_as}.",
         "is_fully_completed": progress.is_completed,
+        "section_progress": section_progress_update,
         "status": 200
     }
 
 def mark_course_as_started(validated_data):
-    user_id = validated_data['user_id']
-    course_id = validated_data['course_id']
+    user = validated_data['user_id']
+    course = validated_data['course_id']
 
+    # Get or create progress record
     progress, created = UserCourseProgress.objects.get_or_create(
-        user_id=user_id.id,
-        course_id=course_id.id,
+        user_id=user.id,
+        course_id=course.id,
         defaults={'started_at': timezone.now()}
     )
 
-    if not created and progress.started_at is None:
+    # Update start time and current section/topic if not set
+    if created or progress.started_at is None:
         progress.started_at = timezone.now()
+
+        # Get first section using CourseSection relation (assuming it has an 'order' or 'id' as fallback)
+        first_course_section = CourseSection.objects.filter(course=course).order_by('id').first()
+
+        if first_course_section:
+            first_section = first_course_section.section
+
+            # Get first topic of that section using SectionTopic (ordered by id as fallback)
+            first_section_topic = SectionTopic.objects.filter(section=first_section).order_by('id').first()
+
+            progress.current_section = first_section
+            progress.current_topic = first_section_topic.topic if first_section_topic else None
+
         progress.save()
 
     return {
         "message": "Course marked as started.",
+        "current_section_id": progress.current_section.id if progress.current_section else None,
+        "current_topic_id": progress.current_topic.id if progress.current_topic else None,
     }
+
+def update_section_progress(user_id, course_id, section, topic_id):
+    """
+    Updates the progress for a section based on the user's progress in its topics.
+
+    Returns: dict with message and status
+    """
+    from course.models import Section, SectionTopic
+    print("Updating section progress for user:", user_id, "course:", course_id, "section:", section)
+    try:
+        topics = SectionTopic.objects.filter(section=section).values_list('topic', flat=True)
+    except Section.DoesNotExist:
+        return {"error": "Invalid section ID", "status": 400}
+
+    completed_topics = UserTopicProgress.objects.filter(
+        user_id=user_id,
+        course_id=course_id,
+        section_id=section,
+        topic_id__in=topics,
+        is_completed=True
+    ).count()
+
+    print("Completed topics count:", completed_topics)
+
+    total_topics = len(topics)
+    print("Total topics in section:", total_topics)
+    if total_topics == 0:
+        return {"error": "No topics found in the section", "status": 400}
+
+    progress, _ = UserSectionProgress.objects.get_or_create(
+        user_id=user_id.id,
+        course_id=course_id.id,
+        section=section
+    )
+    print("Progress seaction object:", progress)
+    progress.completed_topics = completed_topics
+    progress.is_completed = completed_topics == total_topics
+    progress.completed_at = timezone.now() if progress.is_completed else None
+    progress.save()
+
+    return {
+        "message": "Section progress updated successfully.",
+        "is_completed": progress.is_completed,
+        "status": 200
+    }
+
+from course.models import SectionTopic
+from course.serializers import TopicSerializer
+
+def get_visible_topics_for_section(section, user, course, all_sections=None):
+    try:
+        course_progress = UserCourseProgress.objects.get(user=user, course=course)
+        current_section = course_progress.current_section
+    except UserCourseProgress.DoesNotExist:
+        course_progress = None
+        current_section = None
+
+    completed_section_ids = set(
+        UserSectionProgress.objects
+        .filter(user=user, is_completed=True)
+        .values_list('section_id', flat=True)
+    )
+
+    section_list = list(all_sections) if all_sections else []
+    section_index = section_list.index(section) if section in section_list else -1
+
+    if not course_progress and not completed_section_ids:
+        if section_index == 0:
+            topics = SectionTopic.objects.filter(section=section)
+            return [TopicSerializer(st.topic).data for st in topics]
+        return []
+
+    is_current_section = (section == current_section)
+    is_completed = section.id in completed_section_ids
+
+    if is_completed or is_current_section:
+        topics = SectionTopic.objects.filter(section=section)
+        return [TopicSerializer(st.topic).data for st in topics]
+
+    return []

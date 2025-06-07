@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from course.serializers import TopicSerializer
+from course_engagement.service import get_visible_topics_for_section
 from .models import CourseAssignment, UserCourseProgress, UserSectionProgress, UserTopicProgress
 from course.models import Course, CourseSection, Section, SectionTopic, Topic
 from user.models import Users
@@ -84,27 +85,12 @@ class SectionWithTopicsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Section
         fields = ['id', 'title', 'topics']
-
+    
     def get_topics(self, section):
         user = self.context['user']
         course = self.context['course']
-        progress = UserCourseProgress.objects.filter(user=user, course=course).first()
-
-        visible_topics = []
-        topics_in_section = SectionTopic.objects.filter(section=section).order_by('order')
-
-        for st in topics_in_section:
-            topic = st.topic
-            # Show topic if it is current or completed (can be expanded based on your model)
-            if topic == progress.current_topic or self.is_topic_completed(user, topic):
-                visible_topics.append(TopicSerializer(topic).data)
-
-        return visible_topics
-
-    def is_topic_completed(self, user, topic):
-        # Add your logic here if you have a model that tracks completed topics per user
-        return False  # Placeholder
-    
+        all_sections = self.context.get('all_sections')  # must be passed from view
+        return get_visible_topics_for_section(section, user, course, all_sections=all_sections)
 class MarkTopicCompletionSerializer(serializers.Serializer):
     user_id = serializers.PrimaryKeyRelatedField(
         queryset=Users.active.all(),
@@ -129,6 +115,6 @@ class MarkTopicCompletionSerializer(serializers.Serializer):
         course = data['course_id']
         if not SectionTopic.objects.filter(topic=topic, section=section).exists():
             raise serializers.ValidationError("Topic does not belong to any section.")
-        if not CourseSection.objects.filter(id=course.id, sections__id=section.id).exists():
+        if not CourseSection.objects.filter(course=course.id, section=section.id).exists():
             raise serializers.ValidationError("Section does not belong to the course.")
         return data
