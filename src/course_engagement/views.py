@@ -118,9 +118,14 @@ class CourseEngagementViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
     def mark_topic_complete(self, request):
-        topic_id = request.data.get("topic_id")
-        user_id = request.data.get("user_id")
-        result = mark_topic_completion(request.user, topic_id, user_id)
+        serializer = MarkTopicCompletionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        topic_id = serializer.validated_data.get('topic_id')
+        user_id = serializer.validated_data.get('user_id')
+        course_id = serializer.validated_data.get('course_id')
+        section_id = serializer.validated_data.get('section_id')
+
+        result = mark_topic_completion(request.user, topic_id, user_id, course_id, section_id)
 
         return Response(
             {"message": result.get("message"), "is_fully_completed": result.get("is_fully_completed")},
@@ -135,9 +140,9 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         ],
         operation_summary="Get sections of a course with visible topics",
     )
-    @action(detail=False, methods=['get'], url_path='course-structure', permission_classes=[IsAuthenticated, IsCourseAssignedPermission])
+    @action(detail=False, methods=['get'], url_path='course-structure', permission_classes=[])
     def course_structure(self, request):
-        user_id = request.query_params.get('user_id') or request.user.id
+        user_id = request.query_params.get('user_id')
         course_id = request.query_params.get('course_id')
 
         if not course_id:
@@ -151,7 +156,16 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         except Course.DoesNotExist:
             return Response({"error": "Course does not exist"}, status=status.HTTP_404_NOT_FOUND)
 
-        sections = Section.objects.filter(coursesection__course=course).order_by('coursesection__order')
-        serializer = SectionWithTopicsSerializer(sections, many=True, context={'user': user, 'course': course})
+        sections = Section.objects.filter(coursesection__course=course).all()
+
+        serializer = SectionWithTopicsSerializer(
+            sections,
+            many=True,
+            context={
+                'user': user,
+                'course': course,
+                'all_sections': sections 
+            }
+        )
 
         return Response(serializer.data, status=status.HTTP_200_OK)
