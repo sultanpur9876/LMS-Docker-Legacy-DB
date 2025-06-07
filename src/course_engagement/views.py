@@ -1,0 +1,130 @@
+from rest_framework import viewsets, status
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from django.utils import timezone
+from course.models import Course, Section
+from user.authentication import CustomJWTAuthentication
+from user.models import Users
+from .models import CourseAssignment, UserCourseProgress
+from .serializers import (
+    CourseAssignmentSerializer,
+    CourseStartSerializer,
+    SectionWithTopicsSerializer,
+    UserAssignedCourseSerializer,
+)
+from drf_yasg.utils import swagger_auto_schema
+from .permission import CanAssignCoursePermission, CanViewAssignedCoursesPermission, IsCourseAssignedPermission
+from rest_framework.exceptions import ValidationError
+from drf_yasg import openapi
+
+class CourseEngagementViewSet(viewsets.ViewSet):
+    authentication_classes = [CustomJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(
+        method='post',
+        request_body=CourseAssignmentSerializer,
+        operation_description="Assign a course to multiple users.",
+        responses={201: 'Courses assigned successfully.', 400: 'Bad Request'}
+    )
+    @action(detail=False, methods=['post'], url_path='assign-course', permission_classes=[CanAssignCoursePermission])
+    def assign_course(self, request):
+        serializer = CourseAssignmentSerializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except ValidationError as exc:
+            if "non_field_errors" in exc.detail:
+                return Response({"message": exc.detail["non_field_errors"][0]}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": exc.detail}, status=status.HTTP_400_BAD_REQUEST)
+
+        assignments = serializer.save()
+        response_data = [{ 
+                            "course_id": a.course.id,
+                            "user_id": a.user.id,
+                            "assigned_at": a.assigned_at
+                        } for a in assignments]
+
+        return Response({
+            "message": "Course assigned to users successfully.",
+            "details": response_data
+        }, status=status.HTTP_201_CREATED)
+
+    @swagger_auto_schema(
+        method='get',
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="ID of the User", type=openapi.TYPE_INTEGER, required=False),
+        ],
+        operation_summary="Assign courses to a user",
+    )
+    @action(detail=False, methods=['get'], url_path='assigned-courses', permission_classes=[CanViewAssignedCoursesPermission])
+    def get_assigned_courses(self, request):
+        user_id = request.query_params.get('user_id', request.user.id)
+        if Users.objects.filter(id=user_id).exists() is False:
+            return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            assigned_courses = CourseAssignment.objects.filter(user=user_id)
+        except Users.DoesNotExist:
+            return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
+        
+        print(f"Assigned Courses: {assigned_courses}")
+
+        serializer = UserAssignedCourseSerializer(assigned_courses, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+        method='post',
+        request_body=CourseStartSerializer,
+        operation_summary="Mark a course as started for a user",
+            responses={200: "Course start time updated", 400: "Validation error", 404: "Progress entry not found"}
+    )
+    @action(detail=False, methods=['post'], url_path='start-course', permission_classes=[IsAuthenticated, IsCourseAssignedPermission])
+    def start_course(self, request):
+        serializer = CourseStartSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        user_id = serializer.validated_data['user_id']
+        course_id = serializer.validated_data['course_id']
+
+        progress, created = UserCourseProgress.objects.get_or_create(
+            user_id=user_id,
+            course_id=course_id,
+            defaults={'started_at': timezone.now()}
+        )
+        print(f"Progress Entry: {progress}, Created: {created}")
+        if not created and progress.started_at is None:
+            progress.started_at = timezone.now()
+            progress.save()
+
+        return Response({
+            "message": "Course marked as started.",
+        }, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+        method='get',
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="User ID", type=openapi.TYPE_INTEGER),
+            openapi.Parameter('course_id', openapi.IN_QUERY, description="Course ID", type=openapi.TYPE_INTEGER, required=True),
+        ],
+        operation_summary="Get sections of a course with visible topics",
+    )
+    @action(detail=False, methods=['get'], url_path='course-structure', permission_classes=[IsAuthenticated, IsCourseAssignedPermission])
+    def course_structure(self, request):
+        user_id = request.query_params.get('user_id') or request.user.id
+        course_id = request.query_params.get('course_id')
+
+        if not course_id:
+            return Response({"error": "course_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user = Users.objects.get(id=user_id)
+            course = Course.objects.get(id=course_id)
+        except Users.DoesNotExist:
+            return Response({"error": "User does not exist"}, status=status.HTTP_404_NOT_FOUND)
+        except Course.DoesNotExist:
+            return Response({"error": "Course does not exist"}, status=status.HTTP_404_NOT_FOUND)
+
+        sections = Section.objects.filter(coursesection__course=course).order_by('coursesection__order')
+        serializer = SectionWithTopicsSerializer(sections, many=True, context={'user': user, 'course': course})
+
+        return Response(serializer.data, status=status.HTTP_200_OK)

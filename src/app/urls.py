@@ -14,6 +14,7 @@ v1_patterns = [
     path('courses/', include(('course.urls', 'course'), namespace='course')),
     path('tags/', include(('course.tags_urls', 'tags'), namespace='tags')),
     path('mytodo/', include(('mytodo.urls', 'mytodo'), namespace='mytodo')),
+    path('course-engagement/', include(('course_engagement.urls', 'course-engagement'), namespace='course-engagement')),
 
 ]
 
