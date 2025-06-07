@@ -86,6 +86,12 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         user_id = serializer.validated_data['user_id']
         course_id = serializer.validated_data['course_id']
 
+        # Ensure user_id is an integer
+        if isinstance(user_id, Users):
+            user_id = user_id.id
+        if isinstance(course_id, Course):
+            course_id = course_id.id
+            
         progress, created = UserCourseProgress.objects.get_or_create(
             user_id=user_id,
             course_id=course_id,
