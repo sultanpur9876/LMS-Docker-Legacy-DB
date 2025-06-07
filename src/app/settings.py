@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'slack_integration',
     'course',
     'mytodo',
+    'course_engagement'
 ]
 
 MIDDLEWARE = [
