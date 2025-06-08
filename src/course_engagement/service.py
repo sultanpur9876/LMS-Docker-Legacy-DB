@@ -1,6 +1,9 @@
 from django.utils import timezone
 from course.models import Topic, SectionTopic, CourseSection
 from .models import UserTopicProgress, UserCourseProgress, UserSectionProgress 
+from decimal import Decimal, ROUND_HALF_UP
+from course.models import Section
+from course.serializers import TopicSerializer
 
 def mark_topic_completion(request_user, topic_id, target_user_id, course_id, section_id):
     """
@@ -8,8 +11,6 @@ def mark_topic_completion(request_user, topic_id, target_user_id, course_id, sec
     
     Returns: dict with message and status
     """
-    print("Marking topic completion for user:", target_user_id, "topic:", topic_id, "course:", course_id, "section:", section_id)
-    # Determine who is marking and for whom
     if request_user.role in ['Admin', 'Super Admin', 'Mentor'] or getattr(request_user, 'role', None) == 'point_person':
         user_id = request_user.id
         marking_as = "point_person"
@@ -25,7 +26,6 @@ def mark_topic_completion(request_user, topic_id, target_user_id, course_id, sec
         section=section_id,
         course=course_id,
     )
-    print("Progress object:", progress)
     if marking_as == "user":
         progress.marked_by_user = True
         progress.marked_by_user_at = timezone.now()
@@ -42,17 +42,19 @@ def mark_topic_completion(request_user, topic_id, target_user_id, course_id, sec
         progress.completed_at = None
 
     progress.save()
-
     # Update section progress after marking the topic
     section_progress_update = update_section_progress(user_id=target_user_id, course_id=course_id,
                                                       section=section_id,
                                                       topic_id=topic_id,
                                                       )
-
+    course_progress_update = update_course_progtess(user_id=target_user_id, course_id=course_id,
+                                                   section=section_id,
+                                                   topic_id=topic_id)
     return {
         "message": f"Topic marked as completed by {marking_as}.",
         "is_fully_completed": progress.is_completed,
         "section_progress": section_progress_update,
+        "course_progress": course_progress_update,
         "status": 200
     }
 
@@ -71,7 +73,7 @@ def mark_course_as_started(validated_data):
     if created or progress.started_at is None:
         progress.started_at = timezone.now()
 
-        # Get first section using CourseSection relation (assuming it has an 'order' or 'id' as fallback)
+        # Get first section using CourseSection relation
         first_course_section = CourseSection.objects.filter(course=course).order_by('id').first()
 
         if first_course_section:
@@ -79,7 +81,6 @@ def mark_course_as_started(validated_data):
 
             # Get first topic of that section using SectionTopic (ordered by id as fallback)
             first_section_topic = SectionTopic.objects.filter(section=first_section).order_by('id').first()
-
             progress.current_section = first_section
             progress.current_topic = first_section_topic.topic if first_section_topic else None
 
@@ -97,8 +98,6 @@ def update_section_progress(user_id, course_id, section, topic_id):
 
     Returns: dict with message and status
     """
-    from course.models import Section, SectionTopic
-    print("Updating section progress for user:", user_id, "course:", course_id, "section:", section)
     try:
         topics = SectionTopic.objects.filter(section=section).values_list('topic', flat=True)
     except Section.DoesNotExist:
@@ -112,32 +111,62 @@ def update_section_progress(user_id, course_id, section, topic_id):
         is_completed=True
     ).count()
 
-    print("Completed topics count:", completed_topics)
 
     total_topics = len(topics)
-    print("Total topics in section:", total_topics)
+    progress_percentage = (Decimal(completed_topics) / Decimal(total_topics)) * 100
+    progress_percentage = progress_percentage.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if total_topics == 0:
         return {"error": "No topics found in the section", "status": 400}
 
-    progress, _ = UserSectionProgress.objects.get_or_create(
+    saction_progress, _ = UserSectionProgress.objects.get_or_create(
         user_id=user_id.id,
         course_id=course_id.id,
         section=section
     )
-    print("Progress seaction object:", progress)
-    progress.completed_topics = completed_topics
-    progress.is_completed = completed_topics == total_topics
-    progress.completed_at = timezone.now() if progress.is_completed else None
-    progress.save()
+    saction_progress.completed_topics = completed_topics
+    saction_progress.is_completed = completed_topics == total_topics
+    saction_progress.completed_at = timezone.now() if saction_progress.is_completed else None
+    saction_progress.progress_percentage = progress_percentage
+    saction_progress.save()
 
     return {
         "message": "Section progress updated successfully.",
-        "is_completed": progress.is_completed,
+        "is_completed": saction_progress.is_completed,
         "status": 200
     }
 
-from course.models import SectionTopic
-from course.serializers import TopicSerializer
+def update_course_progtess(user_id, course_id, section, topic_id):
+    """
+    Updates the progress for a course based on the user's progress in its sections and topics.
+
+    Returns: dict with message and status
+    """
+    topics = SectionTopic.objects.filter(section=section).values_list('topic', flat=True)
+
+    completed_topics = UserTopicProgress.objects.filter(
+        user_id=user_id,
+        course_id=course_id,
+        topic_id__in=topics,
+        is_completed=True
+    ).count()
+
+    total_topics = len(topics)
+    topic_progress_percentage = (Decimal(completed_topics) / Decimal(total_topics)) * 100 if total_topics > 0 else 0
+    topic_progress_percentage = topic_progress_percentage.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    
+    course_progress, _ = UserCourseProgress.objects.get_or_create(
+        user_id=user_id.id,
+        course_id=course_id.id
+    )
+
+    course_progress.progress_percentage = topic_progress_percentage
+    course_progress.save()
+
+    return {
+        "message": "Course progress updated successfully.",
+        "is_completed": course_progress.is_completed,
+        "status": 200
+    }
 
 def get_visible_topics_for_section(section, user, course, all_sections=None):
     try:
