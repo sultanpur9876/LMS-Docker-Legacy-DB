@@ -2,18 +2,16 @@ from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
-from django.utils import timezone
 from course.models import Course, Section
-from course_engagement.service import mark_topic_completion, mark_course_as_started
+from course_engagement.service import get_visible_topics_for_section, mark_topic_completion, mark_course_as_started
 from user.authentication import CustomJWTAuthentication
 from user.models import Users
-from .models import CourseAssignment, UserCourseProgress
+from .models import CourseAssignment
 from .serializers import (
     AssignedUserSerializer,
     CourseAssignmentSerializer,
     CourseStartSerializer,
     MarkTopicCompletionSerializer,
-    SectionWithTopicsSerializer,
     UserAssignedCourseSerializer,
 )
 from drf_yasg.utils import swagger_auto_schema
@@ -158,14 +156,8 @@ class CourseEngagementViewSet(viewsets.ViewSet):
 
         sections = Section.objects.filter(coursesection__course=course).all()
 
-        serializer = SectionWithTopicsSerializer(
-            sections,
-            many=True,
-            context={
-                'user': user,
-                'course': course,
-                'all_sections': sections 
-            }
+        serializer = get_visible_topics_for_section(
+            sections, user, course_id
         )
 
         return Response(serializer.data, status=status.HTTP_200_OK)

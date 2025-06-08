@@ -23,11 +23,7 @@ class UserCourseProgress(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
-    progress_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
     is_completed = models.BooleanField(default=False)
-
-    current_section = models.ForeignKey(Section, null=True, blank=True, on_delete=models.SET_NULL)
-    current_topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.SET_NULL)
 
     attempts = models.PositiveIntegerField(default=0)
     passed = models.BooleanField(default=False)
@@ -43,10 +39,9 @@ class UserSectionProgress(models.Model):
 
     completed_at = models.DateTimeField(null=True, blank=True)
 
-    progress_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
     is_completed = models.BooleanField(default=False)
     class Meta:
-        unique_together = ('user', 'section')
+        unique_together = ('user', 'course', 'section')
         db_table = 'user_section_progress'
 
 class UserTopicProgress(models.Model):
@@ -69,7 +64,7 @@ class UserTopicProgress(models.Model):
     is_completed = models.BooleanField(default=False)
     completed_at = models.DateTimeField(null=True, blank=True)
     class Meta:
-        unique_together = ('user', 'topic')
+        unique_together = ('user', 'course', 'section', 'topic')
         db_table = 'user_topic_progress'
 
     def update_completion_status(self):
