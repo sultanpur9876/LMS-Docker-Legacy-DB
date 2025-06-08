@@ -68,7 +68,7 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         except Users.DoesNotExist:
             return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
         
-        serializer = UserAssignedCourseSerializer(assigned_courses, many=True)
+        serializer = UserAssignedCourseSerializer(assigned_courses, many=True, context={'user_id': user_id})
         return Response(serializer.data, status=status.HTTP_200_OK)
     
 

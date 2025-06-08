@@ -106,29 +106,34 @@ def update_section_progress(user_id, course_id, section):
         "status": 200
     }
 
-def calculate_course_progress(user_id, course_id, section, topic_id):
+def calculate_course_progress(user_id, course_id):
     """
-    Calculate the progress for a course.
-    Returns: dict with message and status
+    Calculate the accurate course progress (unique topics across all course sections).
     """
-    topics = SectionTopic.objects.filter(section=section).values_list('topic', flat=True)
+    # 1. Get unique topic IDs used in this course (across all sections)
+    topic_ids = set(
+        SectionTopic.objects.filter(
+            section__courses__id=course_id
+        ).values_list('topic_id', flat=True)
+    )
 
-    completed_topics = UserTopicProgress.objects.filter(
-        user_id=user_id,
-        course_id=course_id,
-        topic_id__in=topics,
-        is_completed=True
-    ).count()
+    total_topics = len(topic_ids)
 
-    total_topics = len(topics)
-    topic_progress_percentage = (Decimal(completed_topics) / Decimal(total_topics)) * 100 if total_topics > 0 else 0
-    topic_progress_percentage = topic_progress_percentage.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    # 2. Get unique completed topic IDs by this user in this course
+    completed_topic_ids = set(
+        UserTopicProgress.objects.filter(
+            user_id=user_id,
+            course_id=course_id,
+            is_completed=True,
+            topic_id__in=topic_ids
+        ).values_list('topic_id', flat=True)
+    )
 
-    return {
-        "message": "Course progress updated successfully.",
-        "is_completed": topic_progress_percentage,
-        "status": 200
-    }
+    completed_topics = len(completed_topic_ids)
+
+    # 3. Compute progress %
+    progress = (Decimal(completed_topics) / Decimal(total_topics) * 100) if total_topics > 0 else Decimal(0)
+    return progress.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 def get_visible_topics_for_section(sections, user, course, all_sections=None):
     sections_data = {}
