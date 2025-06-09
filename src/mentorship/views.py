@@ -92,6 +92,16 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         mentees = [rel.mentee for rel in mentee_relations]
 
         serialized_mentees = UserSerializer(mentees, many=True).data
+        
+        # Attach Slack URLs to each mentee
+        for mentee_data in serialized_mentees:
+            mentee_id = mentee_data.get('id')
+            slack_user = SlackUser.objects.filter(ep_user_id=mentee_id).first()
+            if slack_user:
+                slack_url = f"{settings.SLACK_BASE_URL}{slack_user.slack_user_id}"
+            else:
+                slack_url = None
+            mentee_data['slack_url'] = slack_url
 
         return Response({"mentees": serialized_mentees}, status=status.HTTP_200_OK)
 
