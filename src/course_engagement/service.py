@@ -135,6 +135,23 @@ def calculate_course_progress(user_id, course_id):
     progress = (Decimal(completed_topics) / Decimal(total_topics) * 100) if total_topics > 0 else Decimal(0)
     return progress.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
+def no_of_Sections_completed(user_id, course_id):
+    """
+    Calculate the number of sections completed by the user in a course.
+    """
+    sections = CourseSection.objects.filter(course=course_id).values_list('section_id', flat=True)
+    total_sections = len(sections)
+    completed_sections = UserSectionProgress.objects.filter(
+        user_id=user_id,
+        course_id=course_id,
+        section__in=sections,
+        is_completed=True
+    ).count()
+    
+    section_progress = f"{completed_sections}/{total_sections}"
+    
+    return section_progress
+
 def get_visible_topics_for_section(sections, user, course, all_sections=None):
     sections_data = {}
     last_completed_index = -1
