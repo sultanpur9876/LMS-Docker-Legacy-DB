@@ -1,5 +1,5 @@
 from django.utils import timezone
-from course.models import SectionTopic, CourseSection
+from course.models import Course, SectionTopic, CourseSection
 from .models import UserTopicProgress, UserCourseProgress, UserSectionProgress 
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -258,19 +258,19 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                 "is_draft": section.is_draft,
                 "topics": topic_details,
             }
-
+    course = Course.objects.get(id=course)
     return {
         "message": "Section-wise topics retrieved successfully.",
-        # "course": {
-        #             "id": course.id,
-        #             "title": course.title,
-        #             "description": course.description,
-        #             "duration": f"{course.duration} {course.duration_unit}",
-        #             "self_paced": course.self_paced,
-        #             "external_link": course.external_link,
-        #             "image": course.image.url if course.image else None,
-        #             "progress": calculate_course_progress(user.id, course.id)
-        #         },
+        "course": {
+                    "id": course.id,
+                    "title": course.title,
+                    "description": course.description,
+                    "duration": f"{course.duration} {course.duration_unit}",
+                    "self_paced": course.self_paced,
+                    "external_link": course.external_link,
+                    "image": course.image.url if course.image else None,
+                    "progress": calculate_course_progress(user.id, course.id)
+                },
         "sections": sections_data,
         "status": 200,
     }
