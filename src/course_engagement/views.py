@@ -160,4 +160,4 @@ class CourseEngagementViewSet(viewsets.ViewSet):
             sections, user, course_id
         )
 
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer, status=status.HTTP_200_OK)
