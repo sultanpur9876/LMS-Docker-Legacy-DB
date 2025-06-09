@@ -261,6 +261,16 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
 
     return {
         "message": "Section-wise topics retrieved successfully.",
+        "course": {
+                    "id": course.id,
+                    "title": course.title,
+                    "description": course.description,
+                    "duration": f"{course.duration} {course.duration_unit}",
+                    "self_paced": course.self_paced,
+                    "external_link": course.external_link,
+                    "image": course.image.url if course.image else None,
+                    "progress": calculate_course_progress(user.id, course.id)
+                },
         "sections": sections_data,
         "status": 200,
     }
