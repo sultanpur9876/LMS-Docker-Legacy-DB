@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from course.serializers import TopicSerializer
-from course_engagement.service import get_visible_topics_for_section
+from course_engagement.service import calculate_course_progress, get_visible_topics_for_section
 from .models import CourseAssignment, UserCourseProgress, UserSectionProgress, UserTopicProgress
 from course.models import Course, CourseSection, Section, SectionTopic, Topic
 from user.models import Users
@@ -54,7 +54,8 @@ class UserAssignedCourseSerializer(serializers.ModelSerializer):
             'description': instance.course.description,
             'duration': f"{instance.course.duration} {instance.course.duration_unit}",
             'self_paced': instance.course.self_paced,
-            'image': instance.course.image.url if instance.course.image else None
+            'image': instance.course.image.url if instance.course.image else None,
+            'progress': calculate_course_progress(self.context['user_id'], instance.course.id)
         }
 
 
@@ -86,11 +87,6 @@ class SectionWithTopicsSerializer(serializers.ModelSerializer):
         model = Section
         fields = ['id', 'title', 'topics']
     
-    def get_topics(self, section):
-        user = self.context['user']
-        course = self.context['course']
-        all_sections = self.context.get('all_sections')  # must be passed from view
-        return get_visible_topics_for_section(section, user, course, all_sections=all_sections)
 class MarkTopicCompletionSerializer(serializers.Serializer):
     user_id = serializers.PrimaryKeyRelatedField(
         queryset=Users.active.all(),
