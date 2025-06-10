@@ -24,6 +24,11 @@ def mark_topic_completion(request_user, topic_id, target_user_id, course_id, sec
         section=section_id,
         course=course_id,
     )
+    
+    if request_user.id == target_user_id.id and marking_as != "user": # Means the course is assigned to a admin user
+        progress.marked_by_user = True
+        progress.marked_by_user_at = timezone.now()
+        
     if marking_as == "user":
         progress.marked_by_user = True
         progress.marked_by_user_at = timezone.now()
