@@ -59,7 +59,7 @@ class Course(models.Model):
 class Section(models.Model):
     title = models.CharField(max_length=255)
     courses = models.ManyToManyField(Course, through='CourseSection', related_name='sections') 
-    topics = models.ManyToManyField('Topic', through='SectionTopic', related_name='sections')
+    topics = models.ManyToManyField('Topic', through='SectionTopic', related_name='topic')
     is_draft = models.BooleanField(default=True)
 
     class Meta:
