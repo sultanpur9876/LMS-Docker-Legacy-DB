@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from drf_yasg import openapi
 from course_engagement.models import CourseAssignment
 from course_engagement.serializers import UserAssignedCourseSerializer
+from mentorship.models import MentorMentee
 from mytodo.serializers import ToDoAssignmentOutputSerializer
 from mytodo.service import get_assigned_todos
 from role.permissions import IsAdminSuperAdmin, IsAdminSuperAdminMentor
@@ -30,19 +31,25 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         return True, None
 
     @swagger_auto_schema(
-        operation_description="Create mentor-mentee relationships.",
+        operation_description="Assign Mentor to Mentee.",
         request_body=MentorMenteeListSerializer,  
         responses={201: MentorMenteeListSerializer} 
     )
     def create(self, request):
         """
-        Create mentor-mentee relationships.
+            Assigns a mentor to one or more mentees.
+            - One Mentee can have only one Mentor.
+            - User with roles Admin cannot be a Mentee.
         """
         is_valid, error_response = self._validate_request_data(request.data)
         if not is_valid:
             return error_response
-
-        response = services.bulk_create_mentor_mentees(request.data["mentor_mentees"])
+        data = request.data["mentor_mentees"]
+        existing_assignments = MentorMentee.objects.filter(mentee_id__in=data[0]['mentees']).prefetch_related('mentee')
+        if existing_assignments.exists():
+            mentee_names = [assignment.mentee.name for assignment in existing_assignments]
+            return Response({"message": "Mentor already assigned to .", "mentees": mentee_names}, status=status.HTTP_400_BAD_REQUEST)
+        response = services.bulk_create_mentor_mentees(data)
         return Response(response, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
