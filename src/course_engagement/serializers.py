@@ -54,6 +54,7 @@ class UserAssignedCourseSerializer(serializers.ModelSerializer):
             'description': instance.course.description,
             'duration': f"{instance.course.duration} {instance.course.duration_unit}",
             'self_paced': instance.course.self_paced,
+            'tags': [tag.name for tag in instance.course.tags.all()],
             'image': instance.course.image.url if instance.course.image else None,
             'progress': calculate_course_progress(self.context['user_id'], instance.course.id),
             'sections_completed': no_of_Sections_completed(self.context['user_id'], instance.course.id),
