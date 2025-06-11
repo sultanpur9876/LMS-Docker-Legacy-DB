@@ -102,7 +102,7 @@ class CourseEngagementViewSet(viewsets.ViewSet):
     )
     @action(detail=False, methods=['post'], url_path='start-course', permission_classes=[IsAuthenticated, IsCourseAssignedPermission])
     def start_course(self, request):
-        serializer = CourseStartSerializer(data=request.data)
+        serializer = CourseStartSerializer(data=request.data)              # @TODO: Slef Assigned courses Logic is pending
         serializer.is_valid(raise_exception=True)
 
         response_data = mark_course_as_started(serializer.validated_data)

@@ -168,7 +168,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
                 serialized["assigned_to"] = mentee.name
                 course_list.append(serialized)
 
-        return Response({"message": course_list}, status=status.HTTP_200_OK)
+        return Response({"courses": course_list}, status=status.HTTP_200_OK)
     
     @swagger_auto_schema(
         operation_description="Get mentees' todo items.",
@@ -202,4 +202,4 @@ class MentorMenteeViewSet(viewsets.ViewSet):
             if serializer.data:
                 todo_list.append(serializer.data)
 
-        return Response({"message": todo_list}, status=status.HTTP_200_OK)
+        return Response({"Todos": todo_list}, status=status.HTTP_200_OK)
