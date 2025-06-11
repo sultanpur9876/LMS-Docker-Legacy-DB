@@ -179,25 +179,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "content": topic.topic.content,
                     "attach_link": topic.topic.attach_link,
                     "upload_resource_url": topic.topic.upload_resource_url,
-                    "under_review": True if UserTopicProgress.objects.filter(
-                                            user=user,
-                                            course=course,
-                                            section=section,
-                                            topic=topic.topic,
-                                            marked_by_point_person=False,
-                                            marked_by_user=True,
-                                        ).exists() else False,
-                    "is_completed": UserTopicProgress.objects.filter(
-                                            user=user,
-                                            course=course,
-                                            section=section,
-                                            topic=topic.topic
-                                        ).first().is_completed if UserTopicProgress.objects.filter(
-                                                user=user,
-                                                course=course,
-                                                section=section,
-                                                topic=topic.topic
-                                        ).exists() else False,
+                    "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
+                                            marked_by_point_person=False, marked_by_user=True).exists() else False,
+                    "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                                                                            is_completed=True).exists() else False,
+                    "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                                                                                marked_by_user=True).exists() else False,
                 }
                 for topic in topics
             ]
@@ -211,17 +198,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "content": topic.topic.content,
                     "attach_link": topic.topic.attach_link,
                     "upload_resource_url": topic.topic.upload_resource_url,
-                    "is_completed": UserTopicProgress.objects.filter(
-                        user=user,
-                        course=course,
-                        section=section,
-                        topic=topic.topic
-                    ).first().is_completed if UserTopicProgress.objects.filter(
-                        user=user,
-                        course=course,
-                        section=section,
-                        topic=topic.topic
-                    ).exists() else False,
+                    "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
+                                                                                topic=topic.topic).exists() else False,
+                    "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
+                                            marked_by_point_person=False, marked_by_user=True).exists() else False,
+                    "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                                                                                marked_by_user=True).exists() else False,
                 }
                 for topic in topics
             ]
@@ -248,17 +230,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                         "content": topic.topic.content,
                         "attach_link": topic.topic.attach_link,
                         "upload_resource_url": topic.topic.upload_resource_url,
-                        "is_completed": UserTopicProgress.objects.filter(
-                            user=user,
-                            course=course,
-                            section=section,
-                            topic=topic.topic
-                        ).first().is_completed if UserTopicProgress.objects.filter(
-                            user=user,
-                            course=course,
-                            section=section,
-                            topic=topic.topic
-                        ).exists() else False,
+                        "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
+                                                                                    topic=topic.topic).exists() else False,
+                        "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
+                                            marked_by_point_person=False, marked_by_user=True).exists() else False,
+                        "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                                                                                marked_by_user=True).exists() else False,
                     }
                     for topic in topics
                 ]
@@ -283,11 +260,7 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "external_link": course.external_link,
                     "image": course.image.url if course.image else None,
                     "progress": calculate_course_progress(user.id, course.id),
-                    "is_started": UserCourseProgress.objects.filter(
-                                                                        user_id=user.id,
-                                                                        course_id=course.id,
-                                                                        started_at__isnull=False
-                                                                    ).exists(),
+                    "is_started": UserCourseProgress.objects.filter(user_id=user.id, course_id=course.id, started_at__isnull=False).exists(),
                 },
         "sections": sections_data,
         "status": 200,
