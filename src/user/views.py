@@ -9,7 +9,7 @@ from django.conf import settings
 from role.permissions import IsAdminSuperAdmin, IsMentorOfUser
 from user.models import Users
 from .serializers import EmailInputSerializer, UserListSerializer, UserSerializer
-from .service import check_user_by_email, filter_users, get_all_users
+from .service import check_user_by_email, filter_users, get_all_users, get_active_mentors
 from .authentication import CustomJWTAuthentication
 
 class UserViewSet(viewsets.ViewSet):
@@ -120,4 +120,16 @@ class UserViewSet(viewsets.ViewSet):
             return Response({"detail": "No users found."}, status=status.HTTP_404_NOT_FOUND)
 
         serializer = UserListSerializer(users, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+     
+    @action(detail=False, methods=['get'], url_path='list/mentors', permission_classes=[IsAuthenticated, IsAdminSuperAdmin])
+    def get_mentors(self, request):
+        """ Fetch all active mentors."""
+
+        mentors = get_active_mentors()
+
+        if not mentors.exists():
+            return Response({"message": "No mentors found."}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = UserListSerializer(mentors, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
