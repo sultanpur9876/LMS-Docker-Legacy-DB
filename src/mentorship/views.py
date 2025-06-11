@@ -4,9 +4,12 @@ from rest_framework.permissions import IsAuthenticated
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.decorators import action
 from drf_yasg import openapi
+from course_engagement.models import CourseAssignment
+from course_engagement.serializers import UserAssignedCourseSerializer
 from role.permissions import IsAdminSuperAdmin, IsAdminSuperAdminMentor
 from slack_integration.models import SlackUser
 from user.authentication import CustomJWTAuthentication
+from user.models import Users
 from user.serializers import UserSerializer
 from . import services
 from .serializers import MentorMenteeListSerializer
@@ -129,3 +132,38 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         serialized_mentor = UserSerializer(mentor).data
         serialized_mentor['slack_url'] = slack_url
         return Response({"mentor": serialized_mentor}, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+        operation_description="Get mentees courses.",
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="Mentees User ID", type=openapi.TYPE_INTEGER, required=False)
+        ]
+    )
+    @action(detail=False, methods=['get'], url_path='mentees/courses/assigned', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def get_mentees_courses_assigned(self, request):
+        """
+        Get all login user's mentees' courses if Mentees ID is not provided.
+        """
+        user_id = request.query_params.get('user_id', None)
+        course_list = []
+
+        if not user_id:
+            mentees = services.get_mentees_for_mentor(request.user.id)
+            for mentee in mentees:
+                mentee = mentee.mentee
+                assigned_courses = CourseAssignment.objects.filter(user=mentee)
+
+                for assignment in assigned_courses:
+                    serialized = UserAssignedCourseSerializer(assignment, context={'user_id': mentee}).data
+                    serialized["assigned_to"] = mentee.name
+                    course_list.append(serialized)
+        else:
+            mentee = Users.objects.get(id=user_id)
+            assigned_courses = CourseAssignment.objects.filter(user=mentee)
+
+            for assignment in assigned_courses:
+                serialized = UserAssignedCourseSerializer(assignment, context={'user_id': mentee}).data
+                serialized["assigned_to"] = mentee.name
+                course_list.append(serialized)
+
+        return Response({"message": course_list}, status=status.HTTP_200_OK)
