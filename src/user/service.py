@@ -2,6 +2,8 @@ from user.models import Users
 from datetime import datetime, timedelta
 from django.core.cache import cache
 from rest_framework_simplejwt.tokens import RefreshToken
+from role.models import RoleUser
+from django.contrib.auth.models import Group
 
 def check_user_by_email(email: str):
     try:
@@ -39,3 +41,16 @@ def filter_users(users_queryset, location=None, domain=None, designation=None, n
         return users_queryset.count()
 
     return users_queryset
+
+def get_active_mentors():
+    """
+    Fetch all active users with the mentor role.
+    """
+    mentor_group = Group.objects.get(name='Mentor')
+    if not mentor_group:
+        return []
+
+    mentor_role_users = RoleUser.objects.filter(group=mentor_group)
+    mentor_ids = [role_user.ep_user_id for role_user in mentor_role_users]
+
+    return Users.active.filter(id__in=mentor_ids)
