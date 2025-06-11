@@ -6,6 +6,8 @@ from rest_framework.decorators import action
 from drf_yasg import openapi
 from course_engagement.models import CourseAssignment
 from course_engagement.serializers import UserAssignedCourseSerializer
+from mytodo.serializers import ToDoAssignmentOutputSerializer
+from mytodo.service import get_assigned_todos
 from role.permissions import IsAdminSuperAdmin, IsAdminSuperAdminMentor
 from slack_integration.models import SlackUser
 from user.authentication import CustomJWTAuthentication
@@ -167,3 +169,37 @@ class MentorMenteeViewSet(viewsets.ViewSet):
                 course_list.append(serialized)
 
         return Response({"message": course_list}, status=status.HTTP_200_OK)
+    
+    @swagger_auto_schema(
+        operation_description="Get mentees' todo items.",
+        manual_parameters=[
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="Mentees User ID", type=openapi.TYPE_INTEGER, required=False)
+        ]
+    )
+    @action(detail=False, methods=['get'], url_path='mentees/todos', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def get_mentees_todo(self, request):
+        """
+        Get all login user's mentees' todo.
+        """
+        user_id = request.query_params.get('user_id', None)
+        todo_list = []
+
+        if not user_id:
+            mentees = services.get_mentees_for_mentor(request.user.id)
+            if mentees is None:
+                return Response({"message": "No mentees found."}, status=status.HTTP_404_NOT_FOUND)
+            else:
+                for mentee in mentees:
+                    mentee = mentee.mentee
+                    assignments = get_assigned_todos(mentee.id)
+                    serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
+                    if serializer.data:  
+                        todo_list.append(serializer.data)
+        else:
+            mentee = Users.objects.get(id=user_id)                  # @TODO: Need to check if user is an mentee or not
+            assignments = get_assigned_todos(mentee.id)
+            serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
+            if serializer.data:
+                todo_list.append(serializer.data)
+
+        return Response({"message": todo_list}, status=status.HTTP_200_OK)
