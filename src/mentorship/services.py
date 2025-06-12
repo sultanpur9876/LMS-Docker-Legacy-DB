@@ -1,5 +1,6 @@
 from django.db.models import Q
 from mentorship.models import MentorMentee
+from django.db import transaction
 
 def flatten_pairs(data):
     """Convert bulk structure into set of (mentor_id, mentee_id) pairs"""
@@ -41,21 +42,17 @@ def bulk_update_mentor_mentees(data):
     if not isinstance(data, list):
         return {"detail": "Expected a list of mentor-mentees."}
 
-    # Delete existing
-    all_pairs = flatten_pairs(data)
-    delete_q = Q()
-    for mentor, mentee in all_pairs:
-        delete_q |= Q(mentor_id=mentor, mentee_id=mentee)
+    with transaction.atomic():
+        for item in data:
+            mentor_id = item["mentor"]
+            mentee_ids = item["mentees"]
 
-    MentorMentee.objects.filter(delete_q).delete()
-
-    # Recreate
-    to_create = [MentorMentee(mentor_id=mentor, mentee_id=mentee) for mentor, mentee in all_pairs]
-    MentorMentee.objects.bulk_create(to_create)
-
-    return {
-        "updated": len(to_create)
-    }
+            for mentee_id in mentee_ids:
+                MentorMentee.objects.update_or_create(
+                    mentee_id=mentee_id,
+                    defaults={"mentor_id": mentor_id}
+                )
+    return {"message": "updated successfully."}
 
 def bulk_delete_mentor_mentees(data):
     if not isinstance(data, list):
