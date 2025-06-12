@@ -53,14 +53,14 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         return Response(response, status=status.HTTP_201_CREATED)
 
     @swagger_auto_schema(
-        operation_description="Update mentor-mentee relationships.",
+        operation_description="Change/Update mentor.",
         request_body=MentorMenteeListSerializer, 
         responses={200: MentorMenteeListSerializer}
     )
     @action(methods=['put'], detail=False, url_path='update')
     def update_mentor_mantee(self, request):
         """
-        Update mentor-mentee relationships.
+        Change or update mentor.
         """
         is_valid, error_response = self._validate_request_data(request.data)
         if not is_valid:
