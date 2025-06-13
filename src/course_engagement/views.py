@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from course.models import Course, Section
-from course_engagement.service import get_visible_topics_for_section, mark_topic_completion, mark_course_as_started
+from course_engagement.service import get_visible_topics_for_section, mark_section_completion_by_admin, mark_topic_completion, mark_course_as_started
 from user.authentication import CustomJWTAuthentication
 from user.models import Users
 from .models import CourseAssignment
@@ -11,6 +11,7 @@ from .serializers import (
     AssignedUserSerializer,
     CourseAssignmentSerializer,
     CourseStartSerializer,
+    MarkSectionCompletionSerializer,
     MarkTopicCompletionSerializer,
     UserAssignedCourseSerializer,
 )
@@ -100,7 +101,7 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         operation_summary="Mark a course as started for a user",
         responses={200: "Course start time updated", 400: "Validation error", 404: "Progress entry not found"}
     )
-    @action(detail=False, methods=['post'], url_path='start-course', permission_classes=[IsAuthenticated, IsCourseAssignedPermission])
+    @action(detail=False, methods=['post'], url_path='start-course', permission_classes=[IsCourseAssignedPermission])
     def start_course(self, request):
         serializer = CourseStartSerializer(data=request.data)              # @TODO: Slef Assigned courses Logic is pending
         serializer.is_valid(raise_exception=True)
@@ -114,7 +115,7 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         request_body=MarkTopicCompletionSerializer,
         operation_summary="Mark a Topic as completed for a user",
     )
-    @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
+    @action(detail=False, methods=["post"], permission_classes=[])
     def mark_topic_complete(self, request):
         serializer = MarkTopicCompletionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -161,3 +162,28 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         )
 
         return Response(serializer, status=status.HTTP_200_OK)
+
+
+    @swagger_auto_schema(
+        method='post',
+        request_body=MarkSectionCompletionSerializer,
+        operation_summary="Mark a Section as completed for a user (Point person/Admin only)",
+    )
+    @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
+    def mark_section_complete(self, request):
+        serializer = MarkSectionCompletionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data['user_id']
+        course = serializer.validated_data['course_id']
+        section = serializer.validated_data['section_id']
+
+        result = mark_section_completion_by_admin(request.user, user, course, section)
+
+        if 'error' in result:
+            return Response({"error": result['error']}, status=result['status'])
+
+        return Response(
+            {"message": result['message'], "is_completed": result['is_completed']},
+            status=result['status']
+        )

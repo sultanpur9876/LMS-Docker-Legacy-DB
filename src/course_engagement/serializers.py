@@ -114,3 +114,8 @@ class MarkTopicCompletionSerializer(serializers.Serializer):
         if not CourseSection.objects.filter(course=course.id, section=section.id).exists():
             raise serializers.ValidationError("Section does not belong to the course.")
         return data
+    
+class MarkSectionCompletionSerializer(serializers.Serializer):
+    user_id = serializers.PrimaryKeyRelatedField(queryset=Users.objects.all())
+    course_id = serializers.PrimaryKeyRelatedField(queryset=Course.objects.all())
+    section_id = serializers.PrimaryKeyRelatedField(queryset=Section.objects.all())

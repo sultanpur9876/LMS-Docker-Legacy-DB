@@ -2,54 +2,24 @@ from django.utils import timezone
 from course.models import Course, SectionTopic, CourseSection
 from .models import UserTopicProgress, UserCourseProgress, UserSectionProgress 
 from decimal import Decimal, ROUND_HALF_UP
+from rest_framework import status
 
 def mark_topic_completion(request_user, topic_id, target_user_id, course_id, section_id):
     """
-    Handles marking a topic as complete from either a user or a point person/admin.
-    
-    Returns: dict with message and status
+    Handles marking a topic as complete from a user.
     """
-    if request_user.role in ['Admin', 'Super Admin', 'Mentor'] or getattr(request_user, 'role', None) == 'point_person':
-        user_id = request_user.id
-        marking_as = "point_person"
-    else:
-        user_id = request_user.id
-        marking_as = "user"
-
-    if not topic_id or not user_id:
-        return {"error": "Missing topic_id or user_id", "status": 400}
     progress, _ = UserTopicProgress.objects.get_or_create(
         user_id=target_user_id.id,
         topic=topic_id,
         section=section_id,
         course=course_id,
     )
-    
-    if request_user.id == target_user_id.id and marking_as != "user": # Means the course is assigned to a admin user
-        progress.marked_by_user = True
-        progress.marked_by_user_at = timezone.now()
-        
-    if marking_as == "user":
-        progress.marked_by_user = True
-        progress.marked_by_user_at = timezone.now()
-    else:
-        progress.marked_by_point_person = True
-        progress.marked_by_point_person_at = timezone.now()
-        progress.marked_by = request_user
-
-    if progress.marked_by_user and progress.marked_by_point_person:
-        progress.is_completed = True
-        progress.completed_at = timezone.now()
-    else:
-        progress.is_completed = False
-        progress.completed_at = None
-
-    progress.save()
+    progress.update_completion_status()
     # Update section progress after marking the topic
-    section_progress_update = update_section_progress(user_id=target_user_id, course_id=course_id,
-                                                      section=section_id                                                      )
+    section_progress_update = update_section_progress_for_user(user_id=target_user_id, course_id=course_id,
+                                                      section=section_id)
     return {
-        "message": f"Topic marked as completed by {marking_as}.",
+        "message": f"Topic marked as completed by.",
         "is_fully_completed": progress.is_completed,
         "section_progress": section_progress_update,
         "status": 200
@@ -74,42 +44,72 @@ def mark_course_as_started(validated_data):
         "message": "Course marked as started.",
     }
 
-def update_section_progress(user_id, course_id, section):
+def update_section_progress_for_user( user, course_id, section):
     """
     Updates the progress for a section based on the user's progress in its topics.
 
     Returns: dict with message and status
     """
     topics = SectionTopic.objects.filter(section=section).values_list('topic', flat=True)
-   
-    completed_topics = UserTopicProgress.objects.filter(
-        user_id=user_id,
-        course_id=course_id,
-        section_id=section,
-        topic_id__in=topics,
-        is_completed=True
-    ).count()
+    completed_topics = UserTopicProgress.objects.filter(user_id=user, course_id=course_id, section_id=section, topic_id__in=topics,
+                                                            is_completed=True).count()
 
     total_topics = len(topics)
     progress_percentage = (Decimal(completed_topics) / Decimal(total_topics)) * 100
     progress_percentage = progress_percentage.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-    saction_progress, _ = UserSectionProgress.objects.get_or_create(
-        user_id=user_id.id,
-        course_id=course_id.id,
-        section=section
-    )
-    saction_progress.completed_topics = completed_topics
-    saction_progress.is_completed = completed_topics == total_topics
-    saction_progress.completed_at = timezone.now() if saction_progress.is_completed else None
+    saction_progress, _ = UserSectionProgress.objects.get_or_create(user_id=user.id, course_id=course_id.id, section=section)
+
+    saction_progress.has_user_completed = completed_topics == total_topics
+    saction_progress.user_completed_at = timezone.now() if saction_progress.is_completed else None
     saction_progress.save()
 
     return {
         "message": "Section progress updated successfully.",
-        "is_completed": saction_progress.is_completed,
+        "is_completed": saction_progress.has_user_completed,
         "progress_percentage": progress_percentage,
         "status": 200
     }
+
+def mark_section_completion_by_admin(request_user, user, course, section):
+    """
+    Marks a section as completed by a point person or admin,
+    but only if the user has already completed it.
+    """
+    
+    # Role check
+    if request_user.role not in ['Admin', 'Super Admin', 'Mentor'] or request_user.user.id not in [section.hdr_point_person, section.ddn_point_person]: 
+        return {"error": "Unauthorized action.", "status": status.HTTP_403_FORBIDDEN}
+
+    # Get or create the section progress record
+    progress, _ = UserSectionProgress.objects.get_or_create(
+        user=user,
+        course=course,
+        section=section
+    )
+
+    # Check if user has already completed
+    if not progress.has_user_completed:
+        return {"error": "User has not marked this section as completed yet.", "status": status.HTTP_400_BAD_REQUEST}
+
+    # Mark section as completed by point person/admin
+    progress.marked_by_point_person = True
+    progress.marked_by_point_person_at = timezone.now()
+    progress.marked_by = request_user
+
+    # Final completion check
+    if progress.has_user_completed and progress.marked_by_point_person:
+        progress.is_completed = True
+        progress.completed_at = timezone.now()
+
+    progress.save()
+
+    return {
+        "message": "Section marked as completed.",
+        "is_completed": progress.is_completed,
+        "status": status.HTTP_200_OK
+    }
+
 
 def calculate_course_progress(user_id, course_id):
     """
@@ -179,12 +179,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "content": topic.topic.content,
                     "attach_link": topic.topic.attach_link,
                     "upload_resource_url": topic.topic.upload_resource_url,
-                    "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
-                                            marked_by_point_person=False, marked_by_user=True).exists() else False,
-                    "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                                                                            is_completed=True).exists() else False,
-                    "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                                                                                marked_by_user=True).exists() else False,
+                    # "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
+                    #                         marked_by_point_person=False, marked_by_user=True).exists() else False,
+                    # "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                    #                                                         is_completed=True).exists() else False,
+                    # "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                                                                                # marked_by_user=True).exists() else False,
                 }
                 for topic in topics
             ]
@@ -198,12 +198,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "content": topic.topic.content,
                     "attach_link": topic.topic.attach_link,
                     "upload_resource_url": topic.topic.upload_resource_url,
-                    "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
-                                                                                topic=topic.topic).exists() else False,
-                    "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
-                                            marked_by_point_person=False, marked_by_user=True).exists() else False,
-                    "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                                                                                marked_by_user=True).exists() else False,
+                    # "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
+                    #                                                             topic=topic.topic).exists() else False,
+                    # "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
+                    #                         marked_by_point_person=False, marked_by_user=True).exists() else False,
+                    # "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                    #                                                             marked_by_user=True).exists() else False,
                 }
                 for topic in topics
             ]
@@ -215,8 +215,8 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
             "id": section.id,
             "title": section.title,
             "is_draft": section.is_draft,
-            "ddn_point_person": section.ddn_point_person.id if section.ddn_point_person else None,
-            "hdr_point_person": section.hdr_point_person.id if section.hdr_point_person else None,
+            "ddn_point_person": {"image":section.ddn_point_person.image, "name": section.ddn_point_person.name} if section.ddn_point_person else None,
+            "hdr_point_person": {"image":section.hdr_point_person.image, "name": section.hdr_point_person.name} if section.hdr_point_person else None,
             "topics": topic_details,
         }
 
@@ -232,12 +232,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                         "content": topic.topic.content,
                         "attach_link": topic.topic.attach_link,
                         "upload_resource_url": topic.topic.upload_resource_url,
-                        "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
-                                                                                    topic=topic.topic).exists() else False,
-                        "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
-                                            marked_by_point_person=False, marked_by_user=True).exists() else False,
-                        "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                                                                                marked_by_user=True).exists() else False,
+                        # "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
+                        #                                                             topic=topic.topic).exists() else False,
+                        # "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
+                        #                     marked_by_point_person=False, marked_by_user=True).exists() else False,
+                        # "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
+                        #                                                         marked_by_user=True).exists() else False,
                     }
                     for topic in topics
                 ]
@@ -247,8 +247,8 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
             sections_data[i] = {
                 "id": section.id,
                 "title": section.title,
-                "ddn_point_person": section.ddn_point_person.id if section.ddn_point_person else None,
-                "hdr_point_person": section.hdr_point_person.id if section.hdr_point_person else None,
+                "ddn_point_person": {"image":section.ddn_point_person.image, "name": section.ddn_point_person.name} if section.ddn_point_person else None,
+                "hdr_point_person": {"image":section.hdr_point_person.image, "name": section.hdr_point_person.name} if section.hdr_point_person else None,
                 "is_draft": section.is_draft,
                 "topics": topic_details,
             }
