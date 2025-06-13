@@ -37,9 +37,19 @@ class UserSectionProgress(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     section = models.ForeignKey(Section, on_delete=models.CASCADE)
 
-    completed_at = models.DateTimeField(null=True, blank=True)
+    has_user_completed = models.BooleanField(default=False)
+    user_completed_at = models.DateTimeField(null=True, blank=True)
 
+    marked_by_point_person = models.BooleanField(default=False)
+    marked_by_point_person_at = models.DateTimeField(null=True, blank=True)
+    marked_by = models.ForeignKey(
+        Users, null=True, blank=True, on_delete=models.DO_NOTHING, db_constraint=False,
+        related_name='marked_topic_completions',
+        help_text="Admin or Point Person who marked it complete"
+    )
+    
     is_completed = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         unique_together = ('user', 'course', 'section')
         db_table = 'user_section_progress'
@@ -50,17 +60,6 @@ class UserTopicProgress(models.Model):
     section = models.ForeignKey(Section, on_delete=models.CASCADE)
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE)
 
-    marked_by_user = models.BooleanField(default=False)
-    marked_by_user_at = models.DateTimeField(null=True, blank=True)
-
-    marked_by_point_person = models.BooleanField(default=False)
-    marked_by_point_person_at = models.DateTimeField(null=True, blank=True)
-    marked_by = models.ForeignKey(
-        Users, null=True, blank=True, on_delete=models.DO_NOTHING, db_constraint=False,
-        related_name='marked_topic_completions',
-        help_text="Admin or Point Person who marked it complete"
-    )
-
     is_completed = models.BooleanField(default=False)
     completed_at = models.DateTimeField(null=True, blank=True)
     class Meta:
@@ -68,10 +67,6 @@ class UserTopicProgress(models.Model):
         db_table = 'user_topic_progress'
 
     def update_completion_status(self):
-        if self.marked_by_user and self.marked_by_point_person:
-            self.is_completed = True
-            self.completed_at = timezone.now()
-        else:
-            self.is_completed = False
-            self.completed_at = None
+        self.is_completed = True
+        self.completed_at = timezone.now()
         self.save()
