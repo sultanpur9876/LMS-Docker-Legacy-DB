@@ -32,7 +32,7 @@ class CanViewAssignedCoursesPermission(BasePermission):
         elif request.user.role == 'Mentor':
             # Mentors can view assigned courses of their mentees
             user_id = request.query_params.get('user_id')
-            if user_id:
+            if user_id and (request.user.id != int(user_id)):
                 return MentorMentee.objects.filter(mentor=request.user, mentee_id=user_id).exists()
             return True
         
