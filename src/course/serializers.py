@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from user.models import Users
-from .models import Course, CourseSection, SectionTopic, Tag, Section, Topic, TopicPointPerson
+from .models import Course, Tag, Section, Topic
 
 class TagSerializer(serializers.ModelSerializer):
     class Meta:
@@ -38,17 +38,13 @@ class CourseSerializer(serializers.ModelSerializer):
 
 class TopicInputSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(required=False)
-    point_person_user_ids = serializers.ListField(
-        child=serializers.IntegerField(), required=False
-    )
 
     class Meta:
         model = Topic
         fields = [
             'id', 'title', 'content', 'attach_link',
             'upload_resource_url',
-            'is_mandatory', 'proceed_on_grade', 'ai_powered_quiz_enabled', 'is_draft',
-            'point_person_user_ids'
+            'is_mandatory', 'proceed_on_grade', 'ai_powered_quiz_enabled', 'is_draft'
         ]
 
 
@@ -60,8 +56,25 @@ class SectionInputSerializer(serializers.Serializer):
     id = serializers.IntegerField(required=False)
     title = serializers.CharField()
     is_draft = serializers.BooleanField()
+    ddn_point_person = serializers.PrimaryKeyRelatedField(
+        queryset=Users.active.all(), required=False, allow_null=True,
+        error_messages={'does_not_exist': 'user not found.', 'invalid_pk': 'Invalid user ID.'}
+
+    )
+    hdr_point_person = serializers.PrimaryKeyRelatedField(
+        queryset=Users.active.all(), required=False, allow_null=True,
+        error_messages={'does_not_exist': 'User not found.', 'invalid_pk': 'Invalid User ID.'}
+    )    
     topics = TopicInputSerializer(many=True)
 
+    def validate_ddn_point_person(self, value):
+        if value and value.location != 2:
+            raise serializers.ValidationError('User is not a DDN Point Person.')
+        return value
+    def validate_hdr_point_person(self, value):
+        if value and value.location != 1:
+            raise serializers.ValidationError('User is not a HDR Point Person.')
+        return value
 class SectionSerializer(serializers.ModelSerializer):
     topics = TopicSerializer(many=True)
 

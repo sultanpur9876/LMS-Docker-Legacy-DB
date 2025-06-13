@@ -61,7 +61,8 @@ class Section(models.Model):
     courses = models.ManyToManyField(Course, through='CourseSection', related_name='sections') 
     topics = models.ManyToManyField('Topic', through='SectionTopic', related_name='topic')
     is_draft = models.BooleanField(default=True)
-
+    ddn_point_person = models.ForeignKey(Users, related_name='ddn_point_person_sections', on_delete=models.DO_NOTHING, db_constraint=False, blank=True, null=True)
+    hdr_point_person = models.ForeignKey(Users, related_name='hdr_point_person_sections', on_delete=models.DO_NOTHING, db_constraint=False, blank=True, null=True)
     class Meta:
         db_table = 'sections'
 
@@ -91,16 +92,6 @@ class Topic(models.Model):
     def __str__(self):
         return self.title
 
-class TopicPointPerson(models.Model):
-    topic = models.ForeignKey(Topic, on_delete=models.CASCADE)
-    user = models.ForeignKey(Users, related_name='point_person_topics', on_delete=models.DO_NOTHING, db_constraint=False)
-
-    class Meta:
-        db_table = 'topic_point_persons'
-        unique_together = ('topic', 'user_id')
-
-    def __str__(self):
-        return f"Topic ID {self.topic_id} ↔ User ID {self.user_id}"
 class SectionTopic(models.Model):
     section = models.ForeignKey(Section, on_delete=models.CASCADE)
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE)

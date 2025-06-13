@@ -37,7 +37,7 @@ class CanViewAssignedCoursesPermission(BasePermission):
             return True
         
         else:
-            if request.query_params.get('user_id') and (request.query_params.get('user_id') == request.user.id):
+            if request.query_params.get('user_id') and (int(request.query_params.get('user_id')) == request.user.id):
                 return True
             elif not request.query_params.get('user_id'):
                 return True
@@ -51,7 +51,6 @@ class IsCourseAssignedPermission(BasePermission):
     def has_permission(self, request, view):
         user_id = request.data.get('user_id', request.user.id)  
         course_id = request.data.get('course_id')
-        print(f"Checking course assignment for user_id: {user_id}, course_id: {course_id}")
         if CourseAssignment.objects.filter(user_id=user_id, course_id=course_id).exists():
             return True
         

@@ -1,8 +1,6 @@
 from rest_framework import serializers
-
-from course.serializers import TopicSerializer
-from course_engagement.service import calculate_course_progress, get_visible_topics_for_section, no_of_Sections_completed
-from .models import CourseAssignment, UserCourseProgress, UserSectionProgress, UserTopicProgress
+from course_engagement.service import calculate_course_progress, no_of_Sections_completed
+from .models import CourseAssignment
 from course.models import Course, CourseSection, Section, SectionTopic, Topic
 from user.models import Users
 
