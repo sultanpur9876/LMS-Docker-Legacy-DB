@@ -16,7 +16,7 @@ def mark_topic_completion(request_user, topic_id, target_user_id, course_id, sec
     )
     progress.update_completion_status()
     # Update section progress after marking the topic
-    section_progress_update = update_section_progress_for_user(user_id=target_user_id, course_id=course_id,
+    section_progress_update = update_section_progress_for_user(user=target_user_id, course_id=course_id,
                                                       section=section_id)
     return {
         "message": f"Topic marked as completed by.",
@@ -76,17 +76,8 @@ def mark_section_completion_by_admin(request_user, user, course, section):
     Marks a section as completed by a point person or admin,
     but only if the user has already completed it.
     """
-    
-    # Role check
-    if request_user.role not in ['Admin', 'Super Admin', 'Mentor'] or request_user.user.id not in [section.hdr_point_person, section.ddn_point_person]: 
-        return {"error": "Unauthorized action.", "status": status.HTTP_403_FORBIDDEN}
 
-    # Get or create the section progress record
-    progress, _ = UserSectionProgress.objects.get_or_create(
-        user=user,
-        course=course,
-        section=section
-    )
+    progress, _ = UserSectionProgress.objects.get_or_create(user=user, course=course, section=section)
 
     # Check if user has already completed
     if not progress.has_user_completed:
@@ -179,12 +170,7 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "content": topic.topic.content,
                     "attach_link": topic.topic.attach_link,
                     "upload_resource_url": topic.topic.upload_resource_url,
-                    # "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
-                    #                         marked_by_point_person=False, marked_by_user=True).exists() else False,
-                    # "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                    #                                                         is_completed=True).exists() else False,
-                    # "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                                                                                # marked_by_user=True).exists() else False,
+                    "is_completed": UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic, is_completed=True).exists(),
                 }
                 for topic in topics
             ]
@@ -198,12 +184,8 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     "content": topic.topic.content,
                     "attach_link": topic.topic.attach_link,
                     "upload_resource_url": topic.topic.upload_resource_url,
-                    # "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
-                    #                                                             topic=topic.topic).exists() else False,
-                    # "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
-                    #                         marked_by_point_person=False, marked_by_user=True).exists() else False,
-                    # "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                    #                                                             marked_by_user=True).exists() else False,
+                    "is_completed": UserTopicProgress.objects.filter(user=user, course=course, section=section, 
+                                                                            topic=topic.topic, is_completed=True).exists(),
                 }
                 for topic in topics
             ]
@@ -217,6 +199,9 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
             "is_draft": section.is_draft,
             "ddn_point_person": {"image":section.ddn_point_person.image, "name": section.ddn_point_person.name} if section.ddn_point_person else None,
             "hdr_point_person": {"image":section.hdr_point_person.image, "name": section.hdr_point_person.name} if section.hdr_point_person else None,
+            "under_review": UserSectionProgress.objects.filter( user=user, course=course, section=section,
+                                            marked_by_point_person=False, has_user_completed=True).exists(), 
+            "is_completed": UserSectionProgress.objects.filter(user=user, course=course, section=section, is_completed=True).exists(),
             "topics": topic_details,
         }
 
@@ -231,13 +216,9 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                         "title": topic.topic.title,
                         "content": topic.topic.content,
                         "attach_link": topic.topic.attach_link,
-                        "upload_resource_url": topic.topic.upload_resource_url,
-                        # "is_completed": True if UserTopicProgress.objects.filter(user=user, course=course, section=section,
-                        #                                                             topic=topic.topic).exists() else False,
-                        # "under_review": True if UserTopicProgress.objects.filter( user=user, course=course, section=section, topic=topic.topic,
-                        #                     marked_by_point_person=False, marked_by_user=True).exists() else False,
-                        # "marked_by_user": True if UserTopicProgress.objects.filter(user=user, course=course, section=section, topic=topic.topic,
-                        #                                                         marked_by_user=True).exists() else False,
+                        "upload_resource_url": topic.topic.upload_resource_url, 
+                        "is_completed": UserTopicProgress.objects.filter(user=user, course=course, section=section, 
+                                                                                 topic=topic.topic, is_completed=True).exists(),
                     }
                     for topic in topics
                 ]
@@ -247,9 +228,12 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
             sections_data[i] = {
                 "id": section.id,
                 "title": section.title,
+                "is_draft": section.is_draft,
                 "ddn_point_person": {"image":section.ddn_point_person.image, "name": section.ddn_point_person.name} if section.ddn_point_person else None,
                 "hdr_point_person": {"image":section.hdr_point_person.image, "name": section.hdr_point_person.name} if section.hdr_point_person else None,
-                "is_draft": section.is_draft,
+                "under_review": UserSectionProgress.objects.filter( user=user, course=course, section=section, marked_by_point_person=False, 
+                                                                   has_user_completed=True).exists(), 
+                "is_completed": UserSectionProgress.objects.filter(user=user, course=course, section=section, is_completed=True).exists(),
                 "topics": topic_details,
             }
     course = Course.objects.get(id=course)

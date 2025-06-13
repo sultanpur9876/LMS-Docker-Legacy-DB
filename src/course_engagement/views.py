@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from course.models import Course, Section
 from course_engagement.service import get_visible_topics_for_section, mark_section_completion_by_admin, mark_topic_completion, mark_course_as_started
+from role.permissions import IsAdminSuperAdminMentor
 from user.authentication import CustomJWTAuthentication
 from user.models import Users
 from .models import CourseAssignment
@@ -139,7 +140,7 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         ],
         operation_summary="Get sections of a course with visible topics",
     )
-    @action(detail=False, methods=['get'], url_path='course-structure', permission_classes=[])
+    @action(detail=False, methods=['get'], url_path='course-structure', permission_classes=[IsAdminSuperAdminMentor])
     def course_structure(self, request):
         user_id = request.query_params.get('user_id')
         course_id = request.query_params.get('course_id')
