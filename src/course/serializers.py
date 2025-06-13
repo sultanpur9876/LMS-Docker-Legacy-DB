@@ -80,5 +80,5 @@ class SectionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Section
-        fields = ['id','title', 'topics', 'is_draft']
+        fields = ['id','title', 'topics', 'is_draft', 'ddn_point_person', 'hdr_point_person']
 

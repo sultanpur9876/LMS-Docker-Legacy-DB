@@ -215,6 +215,8 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
             "id": section.id,
             "title": section.title,
             "is_draft": section.is_draft,
+            "ddn_point_person": section.ddn_point_person.id if section.ddn_point_person else None,
+            "hdr_point_person": section.hdr_point_person.id if section.hdr_point_person else None,
             "topics": topic_details,
         }
 
@@ -245,6 +247,8 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
             sections_data[i] = {
                 "id": section.id,
                 "title": section.title,
+                "ddn_point_person": section.ddn_point_person.id if section.ddn_point_person else None,
+                "hdr_point_person": section.hdr_point_person.id if section.hdr_point_person else None,
                 "is_draft": section.is_draft,
                 "topics": topic_details,
             }
