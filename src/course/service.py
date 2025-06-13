@@ -1,10 +1,5 @@
-from user.models import Users
-from .models import CourseSection, Section, SectionTopic, Topic, TopicPointPerson
-from django.db import transaction
+from .models import CourseSection, Section, SectionTopic, Topic
 from rest_framework import serializers
-from urllib.parse import urlparse
-import requests
-from django.core.files.base import ContentFile
 
 def create_sections_with_topics(validated_data):
     topics_data = validated_data.pop('topics')
@@ -15,7 +10,6 @@ def create_sections_with_topics(validated_data):
     for topic_data in topics_data:
         topic = get_or_create_topic(topic_data)
         SectionTopic.objects.get_or_create(section=section, topic=topic)
-        assign_point_persons(topic, topic_data.get('point_person_user_ids', []))
 
     return section
 
@@ -41,13 +35,6 @@ def get_or_create_topic(topic_data):
         return topic
 
 
-def assign_point_persons(topic, user_ids):
-    for user_id in user_ids:
-        user = Users.active.filter(id=user_id).first()
-        if user:
-            TopicPointPerson.objects.get_or_create(topic=topic, user=user)
-
-
 def update_section_with_topics(updated_data):
     topics_data = updated_data.pop('topics', [])
     course = updated_data.pop('course', None)
@@ -70,10 +57,6 @@ def update_section_with_topics(updated_data):
 
         # Create relationship if not exists
         SectionTopic.objects.update_or_create(section=section, topic=topic)
-
-        # Reassign point persons
-        TopicPointPerson.objects.filter(topic=topic).delete()
-        assign_point_persons(topic, topic_data.get('point_person_user_ids', []))
 
     # Remove old topics not in updated list
     SectionTopic.objects.filter(section=section).exclude(topic_id__in=new_topic_ids).delete()
@@ -130,7 +113,7 @@ def validate_section_and_topics(course, section_id, topics_data):
             try:
                 topic = Topic.objects.get(id=topic_id)
             except Topic.DoesNotExist:
-                raise serializers.ValidationError(f"Topic with not found.")
+                raise serializers.ValidationError(f"Topic with ID {topic_id} not found.")
 
             if not is_topic_linked_with_section(section, topic):
                 raise serializers.ValidationError(f"Topic is not linked with the section.")

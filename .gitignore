@@ -12,3 +12,4 @@ src/role/__pycache__/
 .scannerwork/
 src/slack_integration/__pycache__/
 src/course/__pycache__/
+src/mytodo/__pycache__/

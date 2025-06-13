@@ -64,7 +64,6 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
 
         return Response({
             "message": "Sections and topics created successfully",
-            "sections": SectionSerializer(sections, many=True).data
         }, status=status.HTTP_201_CREATED)
     
     @swagger_auto_schema(
@@ -128,17 +127,15 @@ class SectionTopicManagementViewSet(viewsets.ViewSet):
         """
         try:
             course = Course.objects.get(pk=pk)
-        except Section.DoesNotExist:
+        except Course.DoesNotExist:
             raise NotFound(detail=f"course not found")
 
         serializer = SectionInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
         updated_section = update_section_with_topics({**serializer.validated_data, "course": course})
 
         return Response({
             "message": "Section and topics updated successfully",
-            "section": SectionInputSerializer(updated_section).data
         }, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
