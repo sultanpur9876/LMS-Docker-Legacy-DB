@@ -135,18 +135,26 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
         method='get',
         operation_summary="List ToDo items assigned to a specific user.",
         manual_parameters=[
-            openapi.Parameter('user_id', openapi.IN_QUERY, description="User ID", type=openapi.TYPE_INTEGER, required=False)
+            openapi.Parameter('user_id', openapi.IN_QUERY, description="User ID", type=openapi.TYPE_INTEGER, required=False),
+            openapi.Parameter('assigned_to_me', openapi.IN_QUERY, description="Only return non-self-assigned ToDos for current user", type=openapi.TYPE_BOOLEAN, required=False)
         ]
     )
     @action(detail=False, methods=['get'], url_path='assigned', permission_classes=[IsAuthenticated, CanViewUserToDos])
     def assigned_todos(self, request):
         """
-        List ToDo items assigned to a specific user (via query param `user_id`) or 
-        to the current authenticated user.
+        List ToDo items assigned to a specific user (via query param `user_id`) or
+        to the current authenticated user. If `assigned_to_me=true` is provided, only
+        return non-self-assigned ToDos for the logged-in user.
         """
-        user_id = request.query_params.get('user_id', request.user.id)
+        assigned_to_me = request.query_params.get('assigned_to_me', 'false').lower() == 'true'
 
-        assignments = get_assigned_todos(user_id)
+        if assigned_to_me:
+            user_id = request.user.id
+            assignments = get_assigned_todos(user_id).filter(self_assigned=False)
+        else:
+            user_id = request.query_params.get('user_id', request.user.id)
+            assignments = get_assigned_todos(user_id)
+
         serializer = ToDoAssignmentOutputSerializer(assignments, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
