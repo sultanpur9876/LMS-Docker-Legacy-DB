@@ -140,7 +140,7 @@ class CourseEngagementViewSet(viewsets.ViewSet):
         ],
         operation_summary="Get sections of a course with visible topics",
     )
-    @action(detail=False, methods=['get'], url_path='course-structure', permission_classes=[IsAdminSuperAdminMentor])
+    @action(detail=False, methods=['get'], url_path='course-structure')
     def course_structure(self, request):
         user_id = request.query_params.get('user_id')
         course_id = request.query_params.get('course_id')
