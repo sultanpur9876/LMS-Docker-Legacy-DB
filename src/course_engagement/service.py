@@ -76,12 +76,13 @@ def mark_section_completion_by_admin(request_user, user, course, section):
     Marks a section as completed by a point person or admin,
     but only if the user has already completed it.
     """
-
-    progress = UserSectionProgress.objects.get(user=user, course=course, section=section)
-
-    # Check if user has already completed
-    if not progress or (progress and not progress.has_user_completed):
-        return {"error": "User has not marked this section as completed yet.", "status": status.HTTP_400_BAD_REQUEST}
+    try:
+        progress = UserSectionProgress.objects.get(user=user, course=course, section=section)
+    except UserSectionProgress.DoesNotExist:
+        return {
+            "error": "User has not marked this section as completed yet.",
+            "status": status.HTTP_400_BAD_REQUEST
+        }
 
     # Mark section as completed by point person/admin
     progress.marked_by_point_person = True
