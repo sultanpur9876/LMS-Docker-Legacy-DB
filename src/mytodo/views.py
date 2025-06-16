@@ -3,15 +3,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
-
-from mentorship.services import get_mentees_for_mentor
 from mytodo.permissions import CanUpdateBenchmark, CanUpdateToDoPermission, CanViewUserToDos
+from role.permissions import IsAdminSuperAdminMentor
 from user.models import Users
 from user.serializers import UserListSerializer
 from .models import ToDo, ToDoAssignment
-from .serializers import BulkToDoAssignmentSerializer, ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoSerializer, ToDoAssignmentSerializer
+from .serializers import BulkToDoAssignmentSerializer, ToDoAssignmentOutputSerializer, ToDoAssignmentUpdateBenchmarkSerializer, ToDoCreateAndAssignSerializer, ToDoSerializer
 from user.authentication import CustomJWTAuthentication
-from .service import get_assigned_todos, get_todos, update_todo, get_todo_assignments, create_todo_assignment, update_todo_assignment, delete_todo_assignment
+from .service import get_assigned_todos, get_todos, update_todo, delete_todo_assignment
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from utils import BENCHMARK_COLORS
@@ -260,3 +259,39 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
             return Response({"message": "User unassigned successfully."}, status=200)
         else:
             return Response({"message": "Something went wrong, try again later."}, status=404)
+        
+    @swagger_auto_schema(
+        method='post',
+        request_body=ToDoCreateAndAssignSerializer,
+        operation_summary="Create a new ToDo and assign it to a user",
+        responses={201: openapi.Response(description="ToDo created and assigned successfully"), 400: "Validation error"},
+    )
+    @action(detail=False, methods=['post'], url_path='create-and-assign', permission_classes=[IsAuthenticated, IsAdminSuperAdminMentor])
+    def create_and_assign_todo(self, request):
+        """
+        Create a new ToDo item and assign it to a specified user.
+        """
+
+        # @TODO Add check: Mentor should assign Todo's to it's mentees only
+         
+        serializer = ToDoCreateAndAssignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        assigned_user_id = serializer.validated_data.pop('assign_to_user_id')
+        assigned_user = Users.active.get(id=assigned_user_id)
+
+        todo = ToDo.objects.create(created_by=request.user, **serializer.validated_data)
+
+        is_self_assigned = request.user.id == assigned_user_id
+
+        ToDoAssignment.objects.create(
+            todo=todo,
+            user=assigned_user,
+            assigned_by=request.user,
+            self_assigned=is_self_assigned
+        )
+
+        return Response({
+            "message": "ToDo created and assigned successfully.",
+            "todo": ToDoSerializer(todo).data
+        }, status=status.HTTP_201_CREATED)

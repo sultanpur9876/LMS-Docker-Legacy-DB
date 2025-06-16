@@ -62,3 +62,14 @@ class BulkToDoAssignmentSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("Please select a user.")
         return value
+
+class ToDoCreateAndAssignSerializer(serializers.ModelSerializer):
+    assign_to_user_id = serializers.IntegerField(write_only=True)
+    class Meta:
+        model = ToDo
+        fields = ['task_name', 'description', 'due_date', 'external_link', 'assign_to_user_id']
+
+    def validate_assigned_user_id(self, value):
+        if not Users.active.filter(id=value).exists():
+            raise serializers.ValidationError("Assigned user does not exist or is inactive.")
+        return value
