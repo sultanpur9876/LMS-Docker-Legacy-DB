@@ -58,15 +58,24 @@ def update_section_progress_for_user( user, course_id, section):
     progress_percentage = (Decimal(completed_topics) / Decimal(total_topics)) * 100
     progress_percentage = progress_percentage.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-    saction_progress, _ = UserSectionProgress.objects.get_or_create(user_id=user.id, course_id=course_id.id, section=section)
+    section_progress, _ = UserSectionProgress.objects.get_or_create(user_id=user.id, course_id=course_id.id, section=section)
 
-    saction_progress.has_user_completed = completed_topics == total_topics
-    saction_progress.user_completed_at = timezone.now() if saction_progress.is_completed else None
-    saction_progress.save()
+    section_progress.has_user_completed = completed_topics == total_topics
+    section_progress.user_completed_at = timezone.now() if section_progress.has_user_completed else None
+    
+    # If no point person is available and user has completed then mark section as completed
+    if section_progress.has_user_completed and not section.ddn_point_person and not section.hdr_point_person:
+        section_progress.marked_by_point_person = True
+        section_progress.marked_by_point_person_at = timezone.now()
+        section_progress.marked_by = user
+        section_progress.is_completed = True
+        section_progress.completed_at = timezone.now()
+
+    section_progress.save()
 
     return {
         "message": "Section progress updated successfully.",
-        "is_completed": saction_progress.has_user_completed,
+        "is_completed": section_progress.has_user_completed,
         "progress_percentage": progress_percentage,
         "status": 200
     }
