@@ -67,7 +67,8 @@ class AssignedUserSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         return {
             'id': instance.user.id,
-            'name': instance.user.name
+            'name': instance.user.name,
+            'image': instance.user.image
         }
         
 class CourseStartSerializer(serializers.Serializer):
