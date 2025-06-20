@@ -49,6 +49,14 @@ class MentorMenteeViewSet(viewsets.ViewSet):
         if existing_assignments.exists():
             mentee_names = [assignment.mentee.name for assignment in existing_assignments]
             return Response({"message": "Mentor already assigned to .", "mentees": mentee_names}, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Check if mentor already has a mentee assigned @TODO below check will be removed from 2nd phase
+        existing_mentor_assignment = MentorMentee.objects.filter(mentor_id= data[0]["mentor"]).prefetch_related('mentor').first()
+        if existing_mentor_assignment:
+            return Response({
+                "message": f"Mentor {existing_mentor_assignment.mentor.name} already has a mentee assigned."
+            }, status=status.HTTP_400_BAD_REQUEST)
+            
         response = services.bulk_create_mentor_mentees(data)
         return Response(response, status=status.HTTP_201_CREATED)
 
