@@ -188,3 +188,30 @@ class CourseEngagementViewSet(viewsets.ViewSet):
             {"message": result['message'], "is_completed": result['is_completed']},
             status=result['status']
         )
+    
+    @swagger_auto_schema(
+        method='post',
+        request_body=CourseStartSerializer,
+        operation_summary="Unassign a course from a user",
+        responses={
+                    200: "Course unassigned successfully", 404: "Course assignment not found", 400: "Invalid input"
+                  }
+    )
+    @action(detail=False, methods=['post'], url_path='unassign-course', permission_classes=[IsAdminSuperAdminMentor])
+    def unassign_course(self, request):
+        serializer = CourseStartSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data['user_id']
+        course = serializer.validated_data['course_id']
+
+        try:
+            assignment = CourseAssignment.objects.get(user=user, course=course)
+            assignment.delete()
+            return Response({
+                "message": f"Course '{course.title}' unassigned from user '{user.name}' successfully."
+            }, status=status.HTTP_200_OK)
+        except CourseAssignment.DoesNotExist:
+            return Response({
+                "error": "Course assignment not found for the given user and course."
+            }, status=status.HTTP_404_NOT_FOUND)
