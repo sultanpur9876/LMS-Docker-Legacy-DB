@@ -17,7 +17,9 @@ class MentorMenteeSchemaSerializer(serializers.Serializer):
     )
 
     def validate_mentor(self, value):
-        if value.role != 'Mentor':
+        group_names = ['Mentor', 'Admin', 'Super Admin']
+
+        if value.role not in group_names:
             raise serializers.ValidationError('User is not a Mentor.')
         return value
 

@@ -75,7 +75,7 @@ class MentorMenteeViewSet(viewsets.ViewSet):
             return error_response
 
         response = services.bulk_update_mentor_mentees(request.data["mentor_mentees"])
-        if response['error']:
+        if 'error' in response:
             return Response(response, status=status.HTTP_404_NOT_FOUND)
         return Response(response, status=status.HTTP_200_OK)
 
