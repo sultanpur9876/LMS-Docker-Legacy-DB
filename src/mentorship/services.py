@@ -48,10 +48,15 @@ def bulk_update_mentor_mentees(data):
             mentee_ids = item["mentees"]
 
             for mentee_id in mentee_ids:
-                MentorMentee.objects.update_or_create(
-                    mentee_id=mentee_id,
-                    defaults={"mentor_id": mentor_id}
-                )
+                try:
+                    mentor_mentee = MentorMentee.objects.get(mentee_id=mentee_id)
+                    mentor_mentee.mentor_id = mentor_id
+                    mentor_mentee.save()
+                except MentorMentee.DoesNotExist:
+                    return {
+                        "error": f"No existing mentor-mentee relationship found."
+                    }
+
     return {"message": "updated successfully."}
 
 def bulk_delete_mentor_mentees(data):
