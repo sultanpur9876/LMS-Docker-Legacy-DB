@@ -184,8 +184,9 @@ class ToDoAssignmentViewSet(viewsets.ViewSet):
             if user == request.user:
                 # If the user is self-assigning, set self_assigned to True
                 assignment = ToDoAssignment.objects.create(todo=todo, user=user, self_assigned=True, assigned_by=request.user)
-                
-            assignment = ToDoAssignment.objects.create(todo=todo, user=user, assigned_by=request.user)
+
+            else:    
+                assignment = ToDoAssignment.objects.create(todo=todo, user=user, assigned_by=request.user)
             created_assignments.append(assignment)
 
 

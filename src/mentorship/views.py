@@ -51,10 +51,10 @@ class MentorMenteeViewSet(viewsets.ViewSet):
             return Response({"message": "Mentor already assigned to .", "mentees": mentee_names}, status=status.HTTP_400_BAD_REQUEST)
         
         # Check if mentor already has a mentee assigned @TODO below check will be removed from 2nd phase
-        existing_mentor_assignment = MentorMentee.objects.filter(mentor_id= data[0]["mentor"]).prefetch_related('mentors').first()
+        existing_mentor_assignment = services.get_mentees_for_mentor(data[0]["mentor"])
         if existing_mentor_assignment:
             return Response({
-                "message": f"Mentor {existing_mentor_assignment.mentor.name} already has a mentee assigned."
+                "message": f"Mentor already has a mentee assigned."
             }, status=status.HTTP_400_BAD_REQUEST)
             
         response = services.bulk_create_mentor_mentees(data)
@@ -75,6 +75,8 @@ class MentorMenteeViewSet(viewsets.ViewSet):
             return error_response
 
         response = services.bulk_update_mentor_mentees(request.data["mentor_mentees"])
+        if 'error' in response:
+            return Response(response, status=status.HTTP_404_NOT_FOUND)
         return Response(response, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(

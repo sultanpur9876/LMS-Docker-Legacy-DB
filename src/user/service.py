@@ -46,11 +46,13 @@ def get_active_mentors():
     """
     Fetch all active users with the mentor role.
     """
-    mentor_group = Group.objects.get(name='Mentor')
+    group_names = ['Mentor', 'Admin', 'Super Admin']
+
+    mentor_group = Group.objects.filter(name__in=group_names)
     if not mentor_group:
         return []
 
-    mentor_role_users = RoleUser.objects.filter(group=mentor_group)
+    mentor_role_users = RoleUser.objects.filter(group__in=mentor_group)
     mentor_ids = [role_user.ep_user_id for role_user in mentor_role_users]
 
     return Users.active.filter(id__in=mentor_ids)

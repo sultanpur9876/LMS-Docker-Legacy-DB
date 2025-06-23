@@ -200,8 +200,14 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                 for topic in topics
             ]
         else:
-            # All others
-            topic_details = []
+            topic_details = [
+                    {
+                        "id": topic.topic.id,
+                        "title": topic.topic.title
+                    }
+                    for topic in topics
+                ]
+
 
         sections_data[i] = {
             "id": section.id,
@@ -233,7 +239,13 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
                     for topic in topics
                 ]
             else:
-                topic_details = []
+                topic_details = [
+                    {
+                        "id": topic.topic.id,
+                        "title": topic.topic.title
+                    }
+                    for topic in topics
+                ]
 
             sections_data[i] = {
                 "id": section.id,
