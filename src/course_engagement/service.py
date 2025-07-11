@@ -3,6 +3,7 @@ from course.models import Course, SectionTopic, CourseSection
 from .models import UserTopicProgress, UserCourseProgress, UserSectionProgress 
 from decimal import Decimal, ROUND_HALF_UP
 from rest_framework import status
+from datetime import timedelta
 
 def mark_topic_completion(request_user, topic_id, target_user_id, course_id, section_id):
     """
@@ -275,3 +276,16 @@ def get_visible_topics_for_section(sections, user, course, all_sections=None):
         "sections": sections_data,
         "status": 200,
     }
+
+def calculate_due_date(assigned_at, duration, duration_unit):
+    """
+    Calculate the due date based on the assigned_at date, duration, and duration_unit.
+    """
+    if duration_unit == 'days':
+        return assigned_at + timedelta(days=duration)
+    elif duration_unit == 'weeks':
+        return assigned_at + timedelta(weeks=duration)
+    elif duration_unit == 'months':
+        # Approximate months as 30 days
+        return assigned_at + timedelta(days=30 * duration)
+    return assigned_at
