@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from course_engagement.service import calculate_course_progress, no_of_Sections_completed
+from course_engagement.service import calculate_course_progress, no_of_Sections_completed, calculate_due_date
 from .models import CourseAssignment
 from course.models import Course, CourseSection, Section, SectionTopic, Topic
 from user.models import Users
@@ -46,6 +46,11 @@ class UserAssignedCourseSerializer(serializers.ModelSerializer):
         fields = ['course']
 
     def to_representation(self, instance):
+        due_date = calculate_due_date(
+            instance.assigned_at,
+            instance.course.duration,
+            instance.course.duration_unit
+        )
         return {
             'id': instance.course.id,
             'title': instance.course.title,
@@ -56,6 +61,7 @@ class UserAssignedCourseSerializer(serializers.ModelSerializer):
             'image': instance.course.image.url if instance.course.image else None,
             'progress': calculate_course_progress(self.context['user_id'], instance.course.id),
             'sections_completed': no_of_Sections_completed(self.context['user_id'], instance.course.id),
+            'due_on': due_date.strftime('%Y-%m-%d')
         }
 
 
