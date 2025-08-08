@@ -28,17 +28,17 @@ RUN pip install --upgrade pip && \
 COPY . ${APP_HOME}
 
 # Create Django user, group, and set permissions
-RUN addgroup --system django && \
-    adduser --system --ingroup django django && \
-    mkdir -p ${APP_HOME}/static && \
-    chown django:django ${APP_HOME}/static && \
-    chmod 775 ${APP_HOME}/static && \
-    chown -R django:django ${APP_HOME}
+# RUN addgroup --system django && \
+#     adduser --system --ingroup django django && \
+#     mkdir -p ${APP_HOME}/static && \
+#     chown django:django ${APP_HOME}/static && \
+#     chmod 775 ${APP_HOME}/static && \
+#     chown -R django:django ${APP_HOME}
 
 # Copy entrypoint script and set permissions
-COPY --chown=django:django ./scripts/entrypoint.sh /entrypoint.sh
+COPY ./scripts/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # Switch to Django user and define entrypoint
-USER django
+# USER django
 ENTRYPOINT ["/entrypoint.sh"]
